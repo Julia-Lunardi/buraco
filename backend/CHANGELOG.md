@@ -1,5 +1,10 @@
 # Backend Changelog
 
+## 13.12.2026
+
+- **Database connections come from a pool, and a stuck connect fails fast.** On 13.12.2026 in production, new database connections hung for about 45 s and each one ran into asyncpg's 60 s connect timeout. A live table's socket then closed with "server error", and that move's push was lost. The database and the network were fine throughout: probes from inside the container connected in 1–2 ms. `app/db/session.py` replaces `NullPool` with a small pool (3 connections, up to 10 under load, recycled every 30 minutes, pre-pinged), so a move usually reuses an open connection instead of opening one (TCP, TLS and an Entra login each time). A new connection gives up after 5 s and is tried once more (`_connect_with_retry`). Entra tokens are only checked when a connection opens, so a pooled connection outliving its token is fine.
+- **The live socket no longer fails twice.** When a live table's socket hit an error after the client had already closed it, closing it with 1011 raised a second exception on top of the first. That second close is now skipped.
+
 ## 26.11.2026
 
 - **"Your turn" says who you're playing with.** The turn push names the other people at the table: "Sua vez na mesa K7Q2MX com Ana." / "…com Ana, Bia e Caio." (partner first at four), in English ("with Ana and Bia") and Danish ("med Ana og Bia") too. Bots aren't named; a table with only bots keeps the old text. `data.type` is still `your_turn`.
