@@ -36,9 +36,10 @@ _transport: httpx.AsyncBaseTransport | None = None  # tests swap in a MockTransp
 _TEXT = {
     "your_turn": {"pt-BR": "Sua vez na mesa {code}.", "en": "Your turn at table {code}.",
                   "da": "Din tur ved bord {code}."},
-    # With several tables going, the code alone doesn't say which game it is: who you play with does.
-    "your_turn_with": {"pt-BR": "Sua vez na mesa {code} com {names}.", "en": "Your turn at table {code} with {names}.",
-                       "da": "Din tur ved bord {code} med {names}."},
+    # With several tables going, the code doesn't say which game it is: who you play with does.
+    # The code is only the fallback, for a table with no one else named (bots, or no names set).
+    "your_turn_with": {"pt-BR": "Sua vez no jogo com {names}.", "en": "Your turn in the game with {names}.",
+                       "da": "Din tur i spillet med {names}."},
     "joined": {"pt-BR": "{name} entrou na sua mesa {code}.", "en": "{name} joined your table {code}.",
                "da": "{name} har sat sig ved dit bord {code}."},
     "round_over": {"pt-BR": "Rodada encerrada na mesa {code}.", "en": "Round over at table {code}.",

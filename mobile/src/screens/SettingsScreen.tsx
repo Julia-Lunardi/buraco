@@ -153,6 +153,7 @@ export default function SettingsScreen() {
 
       {/* The only way to the Support screen: no prompts anywhere else, never after a game. */}
       {group(t('settings.about'),
+        link(t('settings.rules'), () => navigation.navigate('Rules')),
         link(t('settings.support'), () => navigation.navigate('Support')),
         LEGAL_URLS.privacy ? link(t('settings.privacy'), () => Linking.openURL(LEGAL_URLS.privacy)) : null,
         LEGAL_URLS.terms ? link(t('settings.terms'), () => Linking.openURL(LEGAL_URLS.terms)) : null,

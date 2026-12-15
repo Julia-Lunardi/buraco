@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { REACTIONS, setChatEnabled } from '../../api/chat';
@@ -21,8 +21,8 @@ interface Props {
   send(text: string): void;
 }
 
-/** Design system chat panel: slides up over the table (table colours), short messages and
- * quick phrases. Long-press a message to react with an emoji and, on someone else's, for
+/** Design system chat panel: slides up over the table (table colours), short typed messages
+ * (no canned phrases). Long-press a message to react with an emoji and, on someone else's, for
  * mute / report / block (both stores require report and block for user content). Reactions
  * sit under the bubble as chips; tapping one adds or takes back yours. The host can turn chat off. */
 export default function ChatPanel({ visible, onClose, table, chat, myUserId, send }: Props) {
@@ -31,7 +31,6 @@ export default function ChatPanel({ visible, onClose, table, chat, myUserId, sen
   const [text, setText] = useState('');
   const [actionsFor, setActionsFor] = useState<ChatMessage | null>(null);
   const [notice, setNotice] = useState('');
-  const phrases = t('chat.phrases').split('|');
 
   function submit(value: string) {
     const trimmed = value.trim();
@@ -180,17 +179,8 @@ export default function ChatPanel({ visible, onClose, table, chat, myUserId, sen
 
           {table.chat_enabled ? (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}
-                          contentContainerStyle={{ gap: space.space2, paddingHorizontal: space.space4, paddingVertical: space.space2 }}>
-                {phrases.map((phrase) => (
-                  <Pressable key={phrase} onPress={() => submit(phrase)} accessibilityRole="button"
-                             style={{ minHeight: size.touchMin, justifyContent: 'center', paddingHorizontal: space.space3,
-                                      borderRadius: radius.radiusPill, backgroundColor: c.table }}>
-                    <Text style={[type.label, { color: c.tableInk }]}>{phrase}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-              <View style={{ flexDirection: 'row', gap: space.space2, paddingHorizontal: space.space4, alignItems: 'flex-end' }}>
+              <View style={{ flexDirection: 'row', gap: space.space2, paddingHorizontal: space.space4, paddingTop: space.space2,
+                             alignItems: 'flex-end' }}>
                 {/* Multiline so a long message wraps (and grows up to 4 lines, then scrolls) instead of
                     running off to the right; the return key still sends. */}
                 <TextInput value={text} onChangeText={setText} placeholder={t('chat.placeholder')} maxLength={300}

@@ -1,5 +1,15 @@
 # Mobile Changelog
 
+## 14.12.2026
+
+- **A finished round stays on the table until you tap Continue.** When someone went out, the table vanished for everyone and the points took its place, so the side that didn't go out never saw how the round ended. Now the round-end stamp lifts off the finished table: the final melds, the piles and what's left in your hand stay, with "Ana bateu. Veja como a mesa ficou." and a **Continuar** button under the piles. Continue takes you to the points (or to the game's result). Each player continues on their own, and opening a table that's already between rounds shows it the same way. The stamp's "tap to see the points" now says "Toque para ver a mesa". Needs the backend's finished round in the view (older servers go straight to the points, as before).
+- **The next round never starts by itself.** Unchanged, and now said here: the next round starts only when someone at the table taps "Próxima rodada" on the points screen (the server's `next_round`). Continue only moves you from the table to the points.
+- **All the table's rules at the top.** The pill above their team now says the mode, what the host changed, and the pace: "Aberto · Sem trinca · Bate com limpa · No seu tempo". The lobby uses the same words (`features/table/rulesLine.ts`), and "Sem lavadeira" became "Sem trinca". The pill wraps to a second line when it must.
+- **Rules of the game in Settings.** Settings › Sobre › Regras do jogo explains the game as the app plays it: the deal, a turn, melds and wild cards, canastras, the morto, going out, points (with the card values), Aberto / Fechado / STBL and the table options, and live versus at your pace. In all three languages.
+- **New tables default to "No seu tempo".** It comes first in the play-mode control and is selected at the start.
+- **The clean-canastra switch reads as one choice.** The line under "Bater só com canastra limpa" said "Bate com qualquer canastra", which looked like a second option. The switch row now has no subtitle; under it, outside the box, a line says what applies: "Agora: bate com qualquer canastra." / "Agora: para bater, a dupla precisa de uma canastra limpa (ou real)."
+- **No more quick phrases in the chat.** The row of ready-made phrases ("Boa!", "Vai logo 😅"…) is gone; you type your own. Reactions stay. The store listings no longer mention quick phrases.
+
 ## 05.12.2026
 
 - **Crash reporting (Sentry).** Native crashes and uncaught JS errors are reported with the breadcrumbs that led up to them (`src/monitoring/sentry.ts`, `metro.config.js`, the `@sentry/react-native/expo` plugin). Reports carry the account's id only: no email, name or IP. Off until `EXPO_PUBLIC_SENTRY_DSN` is set, and never from Metro. Source map upload is off (`SENTRY_DISABLE_AUTO_UPLOAD`) until `SENTRY_AUTH_TOKEN` exists in EAS. See the README.

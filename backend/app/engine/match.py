@@ -18,6 +18,8 @@ class Match:
         self.endings: list[int | None] = []
         self.dealer = num_players - 1  # so seat 0 starts the first round (R-SEAT-3)
         self.round: Round | None = None
+        # The round just finished, kept until the next deal: the players still see how it ended.
+        self.last_round: Round | None = None
 
     def start_round(self, preset: Preset | None = None) -> Round:
         """`preset`: this round's rules, when the players picked another mode for it. The match
@@ -38,7 +40,7 @@ class Match:
         self.endings.append(self.round.went_out)
         self.scores = [s + r.total for s, r in zip(self.scores, result)]
         self.dealer = (self.dealer + 1) % self.num_players
-        self.round = None
+        self.last_round, self.round = self.round, None
         return result
 
     @property

@@ -1,5 +1,10 @@
 # Backend Changelog
 
+## 14.12.2026
+
+- **The finished round stays in the view until the next deal.** Between rounds and after the game, `game` is the round that just ended (phase `over`: its melds, the piles and your hand) instead of `null`, so the app can show everyone how the round ended before the points. `Match.last_round` keeps it; `next_round` replaces it with the new deal. `round_points` stays `null` then, because the scores already count them.
+- **"Your turn" names the game by who's in it.** The turn push now says "Sua vez no jogo com Marina." / "Your turn in the game with Marina." / "Din tur i spillet med Marina.", without the table code. A table with no one else named keeps "Sua vez na mesa K7Q2MX.". Other pushes are unchanged.
+
 ## 13.12.2026
 
 - **Database connections come from a pool, and a stuck connect fails fast.** On 13.12.2026 in production, new database connections hung for about 45 s and each one ran into asyncpg's 60 s connect timeout. A live table's socket then closed with "server error", and that move's push was lost. The database and the network were fine throughout: probes from inside the container connected in 1–2 ms. `app/db/session.py` replaces `NullPool` with a small pool (3 connections, up to 10 under load, recycled every 30 minutes, pre-pinged), so a move usually reuses an open connection instead of opening one (TCP, TLS and an Entra login each time). A new connection gives up after 5 s and is tried once more (`_connect_with_retry`). Entra tokens are only checked when a connection opens, so a pooled connection outliving its token is fine.

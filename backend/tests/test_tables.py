@@ -354,14 +354,18 @@ async def test_the_view_says_how_each_round_ended(sessions):
         table = await play_to_round_end(db, table, ana)
         match = await tables.load_match(db, table)
         view = tables.table_view(table, match, ana)
-        assert view["game"] is None  # the finished round is gone from the view...
-        assert len(view["round_endings"]) == 1  # ...but how it ended is kept
+        # The finished round stays on the table until the next deal, so everyone sees how it ended.
+        assert view["game"]["phase"] == "over" and view["game"]["went_out"] == view["round_endings"][0]
+        assert view["round_points"] is None  # the score already counts them
+        assert len(view["round_endings"]) == 1
         ending = view["round_endings"][0]
         bater = [s.bater for s in match.history[0]]
         if ending is None:
             assert bater == [0, 0]  # the stock ran out with no morto left
         else:
             assert bater[ending % 2] > 0
+        table, match = await tables.next_round(db, ana, table.id)
+        assert tables.table_view(table, match, ana)["game"]["phase"] != "over"  # a new deal replaces it
 
 
 async def test_a_stbl_table_allows_trincas_in_its_aberto_rounds(sessions):
