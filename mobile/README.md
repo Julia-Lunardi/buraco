@@ -31,5 +31,27 @@ npx expo start --dev-client
 | `src/theme/` | `tokens.ts` is **generated** from `docs/design/tokens.json` (`npm run theme`); a test fails if it drifts |
 | `src/i18n/` | pt-BR is the source. en and da are typed against it, so a missing key is a type error |
 | `src/settings/` | Theme, felt colour and orientation, saved on the device |
+| `src/monitoring/sentry.ts` | Crash reporting (Sentry). Also reports every sign-out the player didn't choose, with its reason |
 
 Never commit `ios/` or `android/`: EAS runs `expo prebuild` from `app.config.ts` on every build.
+
+## Crash reporting (Sentry)
+
+Native crashes and uncaught JS errors go to Sentry, with a trail of what happened before each
+one. Every sign-out the player didn't choose is also sent, tagged `session_end` (`no_refresh_token`,
+`refresh_rejected`, `apple_revoked`, `apple_not_found`). Reports carry the account's id, never its
+email, name or IP, so a crash can be matched to that account's rows on the server.
+
+It is off until a DSN is set, and always off when running from Metro (`__DEV__`). To turn it on:
+
+1. Create a React Native project named `buraco` at sentry.io.
+2. Add its DSN as `EXPO_PUBLIC_SENTRY_DSN` to each profile's `env` in `eas.json`. A DSN only lets
+   apps send events, so it is not a secret.
+3. Optional, for readable stack traces: create an organization auth token and run
+   `eas env:create --name SENTRY_AUTH_TOKEN --visibility secret` and
+   `eas env:create --name SENTRY_ORG --value <org slug>`. Then remove
+   `SENTRY_DISABLE_AUTO_UPLOAD` from `eas.json`. Without the token, Android's upload step would
+   fail the build.
+
+The privacy policy and the App Store / Play data declarations must list crash data before a
+build with a DSN is released.

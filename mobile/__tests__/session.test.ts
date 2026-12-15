@@ -46,7 +46,10 @@ test('a later refresh makes a new call (the in-flight promise is released)', asy
 
 test('no stored refresh token means the session ended', async () => {
   const refresh = createRefresher(memoryStorage(), async () => pair(1));
-  await expect(refresh()).rejects.toEqual(new RefreshError(401));
+  const error = await refresh().catch((e: unknown) => e);
+  expect(error).toEqual(new RefreshError(401));
+  // Marked as never reaching the server, so crash reports can tell it from a server 401.
+  expect((error as RefreshError).missing).toBe(true);
 });
 
 test('only a 401 ends the session: network errors and 5xx keep the user signed in', () => {

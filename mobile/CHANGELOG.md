@@ -1,5 +1,10 @@
 # Mobile Changelog
 
+## 05.12.2026
+
+- **Crash reporting (Sentry).** Native crashes and uncaught JS errors are reported with the breadcrumbs that led up to them (`src/monitoring/sentry.ts`, `metro.config.js`, the `@sentry/react-native/expo` plugin). Reports carry the account's id only: no email, name or IP. Off until `EXPO_PUBLIC_SENTRY_DSN` is set, and never from Metro. Source map upload is off (`SENTRY_DISABLE_AUTO_UPLOAD`) until `SENTRY_AUTH_TOKEN` exists in EAS. See the README.
+- **Sign-outs the player didn't choose are reported, with the reason.** On 29.11.2026 a crash left a player signed out. The server showed no refresh, no logout and no reuse, so the phone dropped the session by itself, and nothing said why. Each such sign-out is now sent to Sentry as a warning tagged `session_end`: `no_refresh_token` (nothing stored to refresh with; `RefreshError.missing`), `refresh_rejected` (the server's 401), `apple_revoked` or `apple_not_found` (iOS's answer about Sign in with Apple). Signing out and deleting the account only leave a breadcrumb.
+
 ## 26.11.2026
 
 - **The round's mode sits at the top of the table.** The Aberto / Fechado / STBL pill (and "Bate com limpa") moved from the line under the piles to a slim line above their team, so the middle of the table holds only the piles, the clock and the notices.

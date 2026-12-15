@@ -30,7 +30,8 @@ export interface SessionUser {
 
 /** An error the caller can classify: status 401 means "signed out", anything else not. */
 export class RefreshError extends Error {
-  constructor(public readonly status: number | null) {
+  /** `missing`: no refresh token was stored, so the server was never asked. */
+  constructor(public readonly status: number | null, public readonly missing = false) {
     super(status === 401 ? 'Session ended' : 'Could not refresh the session');
   }
 }
@@ -58,7 +59,7 @@ export function createRefresher(storage: SecureStorage, postRefresh: PostRefresh
     inFlight = (async () => {
       try {
         const refreshToken = await storage.getItemAsync(KEYS.refresh);
-        if (!refreshToken) throw new RefreshError(401);
+        if (!refreshToken) throw new RefreshError(401, true);
         const pair = await postRefresh(refreshToken);
         await storePair(storage, pair);
         return pair;

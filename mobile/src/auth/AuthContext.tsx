@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { AppState, Platform } from 'react-native';
 
 import { api, setSessionEndedHandler } from '../api/client';
+import { reportSessionEnded, type SessionEndReason, setReportedUser } from '../monitoring/sentry';
 import { registerToken, unregisterToken } from '../notifications/push';
 import { clearSession, KEYS, type SessionUser, storePair, type TokenPair } from './session';
 
@@ -27,7 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [user, setUser] = useState<SessionUser | null>(null);
 
-  const endSession = useCallback(async () => {
+  const endSession = useCallback(async (reason: SessionEndReason) => {
+    reportSessionEnded(reason);
+    setReportedUser(null);
     await clearSession(SecureStore);
     setUser(null);
     setStatus('signedOut');
@@ -36,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Restore: a stored access token is enough to start; /users/me confirms it (and refreshes
   // it if it expired). Only a definitive 401 signs out; offline keeps the user signed in.
   useEffect(() => {
-    setSessionEndedHandler(() => { void endSession(); });
+    setSessionEndedHandler((reason) => { void endSession(reason); });
     (async () => {
       const token = await SecureStore.getItemAsync(KEYS.access).catch(() => null);
       if (!token) {
@@ -47,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data } = await api.get<SessionUser>('/users/me');
         setUser(data);
+        setReportedUser(data.id);
         void registerToken(); // no prompt: only if notifications were already allowed
       } catch {
         // Offline or server trouble: stay signed in; a real 401 already ended the session.
@@ -63,9 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!appleUserId) return;
       try {
         const state = await AppleAuthentication.getCredentialStateAsync(appleUserId);
-        if (state === AppleAuthentication.AppleAuthenticationCredentialState.REVOKED ||
-            state === AppleAuthentication.AppleAuthenticationCredentialState.NOT_FOUND) {
-          await endSession();
+        if (state === AppleAuthentication.AppleAuthenticationCredentialState.REVOKED) {
+          await endSession('apple_revoked');
+        } else if (state === AppleAuthentication.AppleAuthenticationCredentialState.NOT_FOUND) {
+          await endSession('apple_not_found');
         }
       } catch {
         // Can't check (offline, Expo Go): never a reason to sign out.
@@ -77,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const begin = useCallback(async (pair: TokenPair) => {
     await storePair(SecureStore, pair);
     setUser(pair.user);
+    setReportedUser(pair.user.id);
     setStatus('signedIn');
     void registerToken();
   }, []);
@@ -106,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const refreshToken = await SecureStore.getItemAsync(KEYS.refresh).catch(() => null);
       await unregisterToken(); // before the session goes: the call needs it
       if (refreshToken) api.post('/auth/logout', { refresh_token: refreshToken }).catch(() => {});
-      await endSession();
+      await endSession('signed_out');
     },
     async updateName(name) {
       const { data } = await api.patch<SessionUser>('/users/me', { display_name: name });
@@ -114,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async deleteAccount() {
       await api.delete('/users/me');
-      await endSession();
+      await endSession('account_deleted');
     },
   }), [status, user, begin, endSession]);
 
