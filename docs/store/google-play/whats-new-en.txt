@@ -1,1 +1,7 @@
-First release. Buraco with friends, live or at your own pace, 2 players or 4 in pairs — and bots to practise against whenever you like.
+First release of Buraco Lounge. Buraco with friends, live or at your own pace, 2 players or 4 in pairs — and bots to practise against whenever you like.
+
+• Aberto, Fechado and STBL, with the table's rules shown at the top
+• When a round ends, the table stays as it was until you tap Continue
+• Chat and reactions at every table
+• The full rules in Settings › Rules of the game
+• No ads and no tracking

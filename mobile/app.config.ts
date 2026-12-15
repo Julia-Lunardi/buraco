@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'Buraco Lounge',
   slug: 'buraco',
   scheme: 'buraco',
-  version: '1.0.0',
+  version: '1.0.1',
   // Both orientations; the player picks automatic, portrait or landscape in Settings
   // (expo-screen-orientation locks at runtime).
   orientation: 'default',

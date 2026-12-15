@@ -1,1 +1,7 @@
-Primeira versão. Buraco com amigos, ao vivo ou no seu ritmo, em 2 ou em duplas — e bots para treinar quando quiser.
+Primeira versão do Buraco Lounge. Buraco com amigos, ao vivo ou no seu tempo, em 2 ou em duplas — e bots para treinar quando quiser.
+
+• Aberto, Fechado e STBL, com as regras da mesa sempre à vista
+• No fim da rodada, a mesa fica como terminou até você tocar em Continuar
+• Chat e reações em todas as mesas
+• Todas as regras em Ajustes › Regras do jogo
+• Sem anúncios e sem rastreamento
