@@ -21,7 +21,7 @@ BOTS EM TRÊS NÍVEIS
 Tranquilo, normal ou esperto. Treine quando quiser, sem precisar de conta, com dicas se você quiser.
 
 UM DEDO DE PROSA NA MESA
-Mensagens curtas e frases prontas entre as rodadas. Silencie um jogador, denuncie uma mensagem ou bloqueie alguém, e quem cria a mesa pode desligar o chat.
+Mensagens curtas, com reações em emoji, entre as rodadas. Silencie um jogador, denuncie uma mensagem ou bloqueie alguém, e quem cria a mesa pode desligar o chat.
 
 CONFORTÁVEL DE JOGAR
 Cartas grandes e nítidas, letra fácil de ler, modo escuro, retrato ou paisagem, e telas pensadas para tablet. Em português, inglês e dinamarquês.

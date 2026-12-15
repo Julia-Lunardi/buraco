@@ -297,7 +297,10 @@ async def live(ws: WebSocket, table_id: uuid.UUID):
     except Exception:
         # Unexpected: log it (a silent socket death leaves nothing to debug), tell the client.
         logger.exception("live table socket failed table=%s user=%s", table_id, user_id)
-        await ws.close(code=1011, reason="Server error.")
+        try:
+            await ws.close(code=1011, reason="Server error.")
+        except RuntimeError:
+            pass  # the client already closed it: nothing left to tell
     finally:
         if hub.leave(table_id, user_id, ws):
             hub.spawn(_after_last_disconnect(table_id, user_id, seat))

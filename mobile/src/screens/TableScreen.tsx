@@ -21,8 +21,9 @@ import FeltTexture from '../features/table/Felt';
 import { FlightsProvider, useCardFlights } from '../features/table/flights';
 import MortoBanner, { MORTO_BANNER_MS } from '../features/table/MortoBanner';
 import { mortoTaken, pileTaken } from '../features/table/planFlights';
-import { GameOver, RoundSummary } from '../features/table/Results';
+import { GameOver, RoundSummary, wentOutLine } from '../features/table/Results';
 import RoundEnd from '../features/table/RoundEnd';
+import { rulesLine } from '../features/table/rulesLine';
 import { useCardSizes } from '../features/table/sizes';
 import TeamWell from '../features/table/TeamWell';
 import TurnClock, { LIVE_TURN_SECONDS } from '../features/table/TurnClock';
@@ -135,8 +136,15 @@ export default function TableScreen({ navigation, route }: Props) {
     if (lastStatus === 'playing' && (table.status === 'round_over' || table.status === 'finished')) setEnding(true);
   }
   const endingDone = useCallback(() => setEnding(false), []);
+  // Then the finished round stays on the table (the server keeps it until the next deal), so the
+  // side that didn't go out sees how it ended too, until each player taps Continue for the points.
+  // Opening a table that is already between rounds shows it the same way. Nobody's Continue
+  // starts the next round: that is the summary's button, and anyone at the table can press it.
+  const [continued, setContinued] = useState(-1); // the round count when you last tapped Continue
+  const reviewing = !!table && (table.status === 'round_over' || table.status === 'finished')
+    && table.game?.phase === 'over' && continued !== table.rounds.length;
   // A game you sat at is over and its result is on screen: it counts toward the support nudge.
-  const gameOver = !!table && table.status === 'finished' && !ending && table.my_seat !== null;
+  const gameOver = !!table && table.status === 'finished' && !ending && !reviewing && table.my_seat !== null;
   useEffect(() => {
     if (gameOver) void nudge.gameFinished(tableId);
   }, [gameOver, tableId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -166,7 +174,7 @@ export default function TableScreen({ navigation, route }: Props) {
     );
   }
 
-  if (table.status === 'finished' && !ending) {
+  if (table.status === 'finished' && !ending && !reviewing) {
     return (
       <>
         <GameOver table={table} onHome={() => navigation.popToTop()} onAgain={() => { void playAgain(table); }} />
@@ -176,7 +184,7 @@ export default function TableScreen({ navigation, route }: Props) {
       </>
     );
   }
-  if (table.status === 'round_over' && !ending) return <RoundSummary table={table} onNext={nextRound} />;
+  if (table.status === 'round_over' && !ending && !reviewing) return <RoundSummary table={table} onNext={nextRound} />;
 
   // Chat only where there is someone to talk to (bot tables have none; guests can't chat).
   const people = table.seats.filter((s) => !s.bot && !s.open).length;
@@ -221,6 +229,8 @@ export default function TableScreen({ navigation, route }: Props) {
   }
 
   const team = (n: number) => table.seats.filter((s) => s.team === n);
+  // Whose turn it is: nobody's once the round is over (its final board is still shown).
+  const turnOf = game && table.status === 'playing' ? game.current : null;
   const landscape = width > height;
   const gutter = space.space3;
   const handWidth = width - gutter * 2 - insets.left - insets.right;
@@ -243,14 +253,14 @@ export default function TableScreen({ navigation, route }: Props) {
   ) : null;
 
   const theirWell = game ? (
-    <TeamWell seats={team(1 - myTeam)} handSizes={game.hand_sizes} currentSeat={game.current} score={table.scores[1 - myTeam]} roundPoints={table.round_points?.[1 - myTeam]}
-              active={game.current % 2 !== myTeam}
+    <TeamWell seats={team(1 - myTeam)} handSizes={game.hand_sizes} currentSeat={turnOf} score={table.scores[1 - myTeam]} roundPoints={table.round_points?.[1 - myTeam]}
+              active={turnOf !== null && turnOf % 2 !== myTeam}
               meldsFirst={false} melds={melds(1 - myTeam)} trailing={chatButton} gained={taken} side={landscape} backs />
   ) : null;
 
   const myWell = game ? (
-    <TeamWell seats={team(myTeam)} handSizes={game.hand_sizes} currentSeat={game.current} score={table.scores[myTeam]} roundPoints={table.round_points?.[myTeam]}
-              active={game.current % 2 === myTeam}
+    <TeamWell seats={team(myTeam)} handSizes={game.hand_sizes} currentSeat={turnOf} score={table.scores[myTeam]} roundPoints={table.round_points?.[myTeam]}
+              active={turnOf !== null && turnOf % 2 === myTeam}
               meldsFirst melds={melds(myTeam)} areaLabel={t('table.yourArea')} gained={taken} side={landscape}
               onPressArea={playing && selected.length >= 3 ? () => run({ type: 'lay_down', cards: selected }) : undefined}
               trailing={
@@ -297,7 +307,8 @@ export default function TableScreen({ navigation, route }: Props) {
   )) : null;
 
   // One quiet line under the piles: errors first, then the hint, then guidance.
-  const notice = !connected ? { text: t('table.reconnecting'), color: c.tableInkSoft }
+  const notice = reviewing && !ending ? { text: t('table.roundEndedNotice', { what: wentOutLine(table) }), color: c.tableInk }
+    : !connected ? { text: t('table.reconnecting'), color: c.tableInkSoft }
     : error && game ? { text: describeError(error.code, error.detail, t('common.somethingWrong'), game.phase), color: c.invalidInk }
     : taken ? { text: t('table.tookPile', { name: seatName(table, taken.seat), n: taken.n }), color: c.accent }
     : hintText ? { text: hintText, color: c.tableInk }
@@ -311,19 +322,22 @@ export default function TableScreen({ navigation, route }: Props) {
     : null;
   // Live tables: a person's turn runs on a 40 s clock (server: live_turn_seconds); bots' turns don't.
   const turnSeat = game ? table.seats.find((s) => s.seat === game.current) : undefined;
-  const clock = table.mode === 'live' && table.turn_deadline && turnSeat && !turnSeat.bot && !turnSeat.covered_by_bot ? (
+  const clock = table.status === 'playing' && table.mode === 'live' && table.turn_deadline && turnSeat && !turnSeat.bot && !turnSeat.covered_by_bot ? (
     <TurnClock deadline={table.turn_deadline} limit={LIVE_TURN_SECONDS} mine={myTurn} />
   ) : null;
-  const modeLabel = [t(`newTable.${table.preset}`),
-                     ...(table.clean_to_go_out && table.preset !== 'stbl' ? [t('newTable.cleanTag')] : [])].join(' · ');
+  const modeLabel = rulesLine(table).join(' · ');
+  // At the top of the table, above their team: this round's mode (it can change between
+  // rounds), the host's changes to it (no trincas, clean canastra to go out), live or at your pace.
+  const modePill = game ? (
+    <View accessible accessibilityLabel={t('table.roundModeA11y', { mode: modeLabel })}
+          style={{ alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.radiusPill,
+                   borderWidth: 1, borderColor: c.tableLine }}>
+      <Text style={[type.caption, { fontSize: 11, lineHeight: 15, color: c.tableInkSoft, textAlign: 'center' }]} numberOfLines={2}>{modeLabel}</Text>
+    </View>
+  ) : null;
   const noticeRow = (
     <View style={{ minHeight: 28, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
                    columnGap: space.space3, rowGap: space.space2 }}>
-      {/* This round's mode (it can change between rounds), and a clean-canastra table says so. */}
-      <View accessible accessibilityLabel={t('table.roundModeA11y', { mode: modeLabel })}
-            style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.radiusPill, borderWidth: 1, borderColor: c.tableLine }}>
-        <Text style={[type.caption, { fontSize: 11, lineHeight: 15, color: c.tableInkSoft }]} numberOfLines={1}>{modeLabel}</Text>
-      </View>
       {clock}
       {notice ? <Text style={[type.caption, { color: notice.color, textAlign: 'center', flexShrink: 1 }]}
                       accessibilityLiveRegion="polite">{notice.text}</Text> : null}
@@ -345,6 +359,14 @@ export default function TableScreen({ navigation, route }: Props) {
                                               alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent,
                                               opacity: pressed ? 0.8 : 1 })}>
           <Text style={[type.label, { color: c.onAccent }]} numberOfLines={1}>{t('table.layDownMeld')}</Text>
+        </Pressable>
+      ) : null}
+      {reviewing && !ending ? (
+        <Pressable onPress={() => setContinued(table.rounds.length)} accessibilityRole="button"
+                   style={({ pressed }) => ({ minHeight: size.touchMin, paddingHorizontal: space.space5, borderRadius: radius.radiusMd,
+                                              alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent,
+                                              opacity: pressed ? 0.8 : 1 })}>
+          <Text style={[type.label, { color: c.onAccent }]} numberOfLines={1}>{t('table.continue')}</Text>
         </Pressable>
       ) : null}
       {practice && myTurn && !hintText ? (
@@ -371,6 +393,7 @@ export default function TableScreen({ navigation, route }: Props) {
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: gutter, gap: 6 }}
                     onScrollEndDrag={flights.remember} onMomentumScrollEnd={flights.remember}
                     onLayout={(e) => setViewportH(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContentH(h)}>
+          {modePill}
           {theirWell}
           <View style={{ flexGrow: 1, minHeight: 2 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.space4 }}>
@@ -385,6 +408,7 @@ export default function TableScreen({ navigation, route }: Props) {
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: gutter, gap: 10 }}
                     onScrollEndDrag={flights.remember} onMomentumScrollEnd={flights.remember}
                     onLayout={(e) => setViewportH(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContentH(h)}>
+          {modePill}
           {theirWell}
           <View style={{ flexGrow: 1, minHeight: space.space3 }} />
           {piles}

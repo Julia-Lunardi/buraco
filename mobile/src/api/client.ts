@@ -1,7 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
-import { createRefresher, isSessionEnded, KEYS, type TokenPair } from '../auth/session';
+import { createRefresher, isSessionEnded, KEYS, RefreshError, type TokenPair } from '../auth/session';
 import { API_URL } from '../config';
 import { describeHttpError } from './errors';
 
@@ -22,10 +22,10 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-let onSessionEnded: () => void = () => {};
+let onSessionEnded: (reason: 'refresh_rejected' | 'no_refresh_token') => void = () => {};
 
 /** AuthContext registers what "signed out" means for the UI. */
-export function setSessionEndedHandler(handler: () => void): void {
+export function setSessionEndedHandler(handler: typeof onSessionEnded): void {
   onSessionEnded = handler;
 }
 
@@ -38,7 +38,9 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
   try {
     await refreshSession();
   } catch (refreshError) {
-    if (isSessionEnded(refreshError)) onSessionEnded();
+    if (isSessionEnded(refreshError)) {
+      onSessionEnded(refreshError instanceof RefreshError && refreshError.missing ? 'no_refresh_token' : 'refresh_rejected');
+    }
     throw refreshError;
   }
   return api(original);

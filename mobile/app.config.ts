@@ -100,6 +100,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#275243' }],
     // Store billing for the optional contributions (adds Android's BILLING permission).
     'expo-iap',
+    // Crash reporting. At build time it uploads source maps and native debug symbols so
+    // reports show our code, not minified bundles: needs SENTRY_AUTH_TOKEN as an EAS secret.
+    // Off for now (SENTRY_DISABLE_AUTO_UPLOAD in eas.json): Android's upload has no
+    // allow-failure switch, so a missing token would fail the build. Crashes still report.
+    ['@sentry/react-native/expo', {
+      organization: process.env.SENTRY_ORG, // the Sentry organization's slug (EAS env)
+      project: process.env.SENTRY_PROJECT ?? 'buraco',
+      url: 'https://sentry.io/',
+    }],
     // Sign in with Apple: iOS only. Native Google Sign-In: Android only (iOS uses
     // expo-auth-session; see also package.json expo.autolinking.ios.exclude).
     ...(platform !== 'android' ? ['expo-apple-authentication'] : []),

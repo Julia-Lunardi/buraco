@@ -11,8 +11,8 @@ import { useTheme } from '../../theme';
 import { roundOutcome } from './roundOutcome';
 import SuitIcon from './SuitIcon';
 
-/** How long the moment holds before the points replace it (a tap skips ahead). A lost round
- * holds longer: its sad face takes its time to fall. */
+/** How long the moment holds before it lifts off the finished table (a tap skips ahead). A lost
+ * round holds longer: its sad face takes its time to fall. */
 export const ROUND_END_MS = 3200;
 const LOST_END_MS = 4800;
 // A lost round: the stamp's letters gather into a ":(" that falls, zigzagging, to the bottom.
@@ -36,9 +36,10 @@ const pick = (lines: string, seed: number) => {
 };
 
 /**
- * The round just ended: before the points, a stamp slams onto the felt and the phone thumps,
- * and a one-liner sets the mood. Then the summary. Whoever was looking elsewhere when the last
- * card went down still sees what happened.
+ * The round just ended: a stamp slams onto the felt and the phone thumps, and a one-liner sets
+ * the mood. Then it lifts off the finished table, which stays until the player taps Continue
+ * for the points (TableScreen). Whoever was looking elsewhere when the last card went down
+ * still sees what happened.
  * - Won the round (your team scored more): confetti falls and the phone buzzes success. If your
  *   side also went out, the stamp says so: "Você venceu a rodada!".
  * - Lost it: the phone buzzes a warning, then the stamp's letters slide together into a sad

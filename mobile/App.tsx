@@ -6,14 +6,17 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from './src/auth/AuthContext';
+import { initCrashReporting, withCrashReporting } from './src/monitoring/sentry';
 import { TipJarProvider } from './src/features/support/useTipJar';
 import RootNavigator from './src/navigation/RootNavigator';
 import { PreferencesProvider } from './src/settings/PreferencesContext';
 import { fonts } from './src/theme/fonts';
 
+// First, so a crash during start-up is reported too.
+initCrashReporting();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function App() {
+function App() {
   // Fonts are also embedded at build time (expo-font plugin); loading here covers Expo Go.
   const [fontsLoaded, fontError] = useFonts(fonts);
 
@@ -38,3 +41,5 @@ export default function App() {
     </GestureHandlerRootView>
   );
 }
+
+export default withCrashReporting(App);

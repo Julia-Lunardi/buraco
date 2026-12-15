@@ -269,6 +269,10 @@ def table_view(table: GameTable, match: Match, user: User, *, connected: set[uui
     """Everything one player may see. Never includes the seed or other hands."""
     me = _seat_of(table, user)
     current = round_preset(table, max(0, table.rounds_started - 1))
+    # Between rounds and at the end, the round just finished (phase "over"): its final melds stay
+    # on the table until the next deal, so everyone sees how it ended.
+    after_round = table.status in (TableStatus.ROUND_OVER, TableStatus.FINISHED)
+    shown = match.round or (match.last_round if after_round else None)
     return {
         "id": str(table.id),
         "code": table.code,
@@ -307,9 +311,9 @@ def table_view(table: GameTable, match: Match, user: User, *, connected: set[uui
         # Per finished round: the seat that went out, or None when the stock ran out.
         "round_endings": list(match.endings),
         "rematch_id": str(table.rematch_id) if table.rematch_id else None,
-        "game": match.round.view_for(me) if match.round is not None and me is not None else None,
+        "game": shown.view_for(me) if shown is not None and me is not None else None,
         # Points each team has on the table this round (melds + canastra bonuses): provisional,
-        # shown beside the match score while the round is played.
+        # shown beside the match score while the round is played (after it, the score has them).
         "round_points": ([s.melded + s.canastra_bonus for s in score_round(match.round)]
                          if match.round is not None and table.status is TableStatus.PLAYING else None),
         "steps": [{"seat": st["seat"], "action": st["action"], "game": st["views"][me]}

@@ -4,6 +4,7 @@ export type RootStackParamList = {
   Account: undefined;
   Home: undefined;
   Settings: undefined;
+  Rules: undefined;
   Support: undefined;
   NewTable: { practice?: boolean } | undefined;
   Join: undefined;

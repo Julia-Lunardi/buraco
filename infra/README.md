@@ -8,6 +8,7 @@ The same stack as Salvie. Everything costly is **shared with the woddie stack**:
 | Container registry | `acrwoddiede` (image repo `buraco-backend`) |
 | Container Apps environment | `cae-woddie-de` |
 | Terraform state | `rg-terraform / stapptfstate / tfstate`, keys `buraco.{de,pr}.terraform.tfstate` |
+| Logs | Log Analytics `law-woddie-de` (attached to `cae-woddie-de` out of band, 30 days, 0.2 GB/day cap; see Woddie's infra CHANGELOG 14.12.2026). `ContainerAppConsoleLogs_CL \| where ContainerAppName_s == "ca-buraco-pr"` |
 
 Buraco adds its own resources per environment:
 

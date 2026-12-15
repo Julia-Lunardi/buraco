@@ -4,10 +4,10 @@ When enabled, every new DB connection uses a freshly fetched Entra access token
 as its password instead of a static credential. The credential object caches
 tokens internally, so ``get_token()`` is cheap between refreshes (~hourly).
 
-The backend uses ``create_async_engine`` with a
-``NullPool`` (see ``app/db/session.py``), so a connection is never reused across
-the 1-hour token boundary — every request opens a fresh connection and gets a
-fresh (cached) token. That is also why we do not need ``pool_pre_ping`` here.
+The token is only checked when a connection opens: an open connection keeps
+working after the token expires. The app's pool (``app/db/session.py``) still
+replaces connections every 30 minutes, and each new one gets a fresh (cached)
+token here.
 
 The event is registered on the ``Engine`` *class*, not an instance, so it also
 covers the separate engine Alembic builds in ``alembic/env.py``.

@@ -11,6 +11,7 @@ import LobbyScreen from '../screens/LobbyScreen';
 import NewTableScreen from '../screens/NewTableScreen';
 import TableScreen from '../screens/TableScreen';
 import SupportScreen from '../features/support/SupportScreen';
+import RulesScreen from '../screens/RulesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import SignInScreen from '../screens/SignInScreen';
 import { usePreferences } from '../settings/PreferencesContext';
@@ -52,6 +53,8 @@ export default function RootNavigator() {
             <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
             <Stack.Screen name="Settings" component={SettingsScreen}
                           options={{ title: t('settings.title'), headerBackTitle: t('common.back') }} />
+            <Stack.Screen name="Rules" component={RulesScreen}
+                          options={{ title: t('rules.title'), headerBackTitle: t('common.back') }} />
             <Stack.Screen name="NewTable" component={NewTableScreen}
                           options={{ title: t('newTable.title'), headerBackTitle: t('common.back') }} />
             <Stack.Screen name="Join" component={JoinScreen}

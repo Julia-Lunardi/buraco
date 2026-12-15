@@ -12,10 +12,19 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401  (registers tables)
+from app.db import session as db_session
 from app.db.base import Base
 from app.db.session import get_db
 from app.db.url import prepare_asyncpg_url
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+async def _close_app_pool():
+    """Each test runs on its own event loop, and a pooled connection belongs to the loop
+    that opened it: empty the app's pool after every test (the app has one loop)."""
+    yield
+    await db_session.engine.dispose()
 
 
 @pytest.fixture(scope="session")

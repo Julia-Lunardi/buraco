@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { navigationRef } from '../navigation/ref';
 import { notifications } from './push';
 
-/** Tapping "Sua vez na mesa K7Q2MX" opens that table, whether the app was running or the
+/** Tapping "Sua vez no jogo com Marina" opens that table, whether the app was running or the
  * tap launched it. Every push from the backend carries `data.table_id`. */
 export function useNotificationTaps(signedIn: boolean): void {
   useEffect(() => {

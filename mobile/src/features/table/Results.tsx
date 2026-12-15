@@ -66,6 +66,18 @@ function Row({ cells, strong, head }: { cells: (string | { text: string; color: 
 
 const PRESETS: Preset[] = ['aberto', 'fechado', 'stbl'];
 
+/** How the last round ended, in one line: "Você bateu", "Ana bateu", "O monte acabou". Who went
+ * out comes from the table's round endings. */
+export function wentOutLine(table: TableView): string {
+  const wentOut = roundOutcome(table)?.wentOut ?? 'stock';
+  const opponent = table.seats.find((s) => s.team !== (table.my_seat ?? 0) % 2);
+  const name = opponent?.bot && !opponent.name ? t('newTable.bot') : opponent?.name ?? t('table.them');
+  return wentOut === 'stock' ? t('table.stockOut')
+    : wentOut === 'you' ? t('table.youWentOut')
+    : wentOut === 'us' ? t('table.weWentOut')
+    : table.num_players === 2 ? t('table.theyWentOut', { name }) : t('table.theyWentOutTeam');
+}
+
 /** Design `RoundSummary`: who went out, the round's points per item, the running totals, and
  * the next round's mode. Nothing starts by itself: any player picks the mode (it starts on the
  * last round's) and taps to deal; everyone else follows. */
@@ -75,12 +87,7 @@ export function RoundSummary({ table, onNext }: { table: TableView; onNext(prese
   const [mode, setMode] = useState<Preset>(PRESETS.includes(table.preset as Preset) ? table.preset as Preset : 'aberto');
   const round = table.rounds[table.rounds.length - 1];
   if (!round) return null;
-  // The round's own state is gone by now: who went out comes from the table's round endings.
-  const wentOut = roundOutcome(table)?.wentOut ?? 'stock';
-  const subtitle = wentOut === 'stock' ? t('table.stockOut')
-    : wentOut === 'you' ? t('table.youWentOut')
-    : wentOut === 'us' ? t('table.weWentOut')
-    : teams.solo ? t('table.theyWentOut', { name: teams.opponentName }) : t('table.theyWentOutTeam');
+  const subtitle = wentOutLine(table);
   const per = (f: (s: TeamScore) => string) => teams.order.map((team) => f(round[team]));
   const anyReal = round.some((s) => s.canastras.real > 0);
   const left = table.target_score - table.scores[teams.myTeam];

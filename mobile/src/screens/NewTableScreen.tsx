@@ -30,7 +30,7 @@ export default function NewTableScreen({ navigation, route }: Props) {
 
   const [players, setPlayers] = useState<'2' | '4'>('2');
   const [seats, setSeats] = useState<SeatKind[]>(practice ? ['bot', 'bot', 'bot'] : ['friend', 'bot', 'bot']);
-  const [mode, setMode] = useState<PlayMode>('live');
+  const [mode, setMode] = useState<PlayMode>('async');
   const [target, setTarget] = useState<(typeof TARGETS)[number]>('3000');
   const [chat, setChat] = useState(true);
   const [botLevel, setBotLevel] = useState<BotLevel>('standard');
@@ -91,13 +91,13 @@ export default function NewTableScreen({ navigation, route }: Props) {
       <Text style={[type.label, { color }]}>{text}</Text>
     </View>
   );
-  const toggle = (title: string, hintText: string, value: boolean, onChange: (v: boolean) => void) => (
+  const toggle = (title: string, hintText: string | null, value: boolean, onChange: (v: boolean) => void) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.space3,
                    minHeight: 56, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.line,
                    borderRadius: radius.radiusMd, paddingHorizontal: space.space4, paddingVertical: space.space2 }}>
       <View style={{ flex: 1 }}>
         <Text style={[type.body, { color: c.ink }]}>{title}</Text>
-        {hint(hintText)}
+        {hintText ? hint(hintText) : null}
       </View>
       <Switch value={value} onValueChange={onChange} accessibilityLabel={title}
               trackColor={{ true: c.accent, false: c.line }} />
@@ -118,10 +118,14 @@ export default function NewTableScreen({ navigation, route }: Props) {
           <View key="t">{toggle(t('newTable.trincas'), trincas ? t('newTable.trincasOn') : t('newTable.trincasOff'),
                                 trincas, setTrincas)}</View>
         ),
-        // STBL always goes out with a clean canastra; Aberto and Fechado can ask for one.
+        // STBL always goes out with a clean canastra; Aberto and Fechado can ask for one. What
+        // applies now sits under the switch, not inside it: a line saying "any canastra" right
+        // under "only a clean canastra" read like a second option.
         preset === 'stbl' ? null : (
-          <View key="b">{toggle(t('newTable.cleanToGoOut'), clean ? t('newTable.cleanOn') : t('newTable.cleanOff'),
-                                clean, setClean)}</View>
+          <View key="b" style={{ gap: space.space1 }}>
+            {toggle(t('newTable.cleanToGoOut'), null, clean, setClean)}
+            <View style={{ paddingHorizontal: space.space1 }}>{hint(clean ? t('newTable.cleanOn') : t('newTable.cleanOff'))}</View>
+          </View>
         ),
       )}
 
@@ -134,7 +138,7 @@ export default function NewTableScreen({ navigation, route }: Props) {
       {section(
         <View key="l">{label(t('newTable.mode'))}</View>,
         <SegmentedControl key="c" value={mode} onChange={setMode} accessibilityLabel={t('newTable.mode')}
-          options={[{ value: 'live', label: t('newTable.live') }, { value: 'async', label: t('newTable.async') }]} />,
+          options={[{ value: 'async', label: t('newTable.async') }, { value: 'live', label: t('newTable.live') }]} />,
         <View key="h">{hint(mode === 'live' ? t('newTable.liveHint') : t('newTable.asyncHint'))}</View>,
       )}
 
