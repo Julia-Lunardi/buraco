@@ -55,6 +55,11 @@ class GameTable(Base):
     current_seat: Mapped[int | None] = mapped_column(Integer)
     # "Jogar de novo com o mesmo grupo": the table that continues this group, once someone asks.
     rematch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("game_tables.id", ondelete="SET NULL"))
+    # The "melô" easter egg: how many times someone flipped this table, who did it last and when.
+    # The count lets each phone play the last one once, also when it opens the table later.
+    melo_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    melo_seat: Mapped[int | None] = mapped_column(Integer)
+    melo_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
                                                  onupdate=func.now())

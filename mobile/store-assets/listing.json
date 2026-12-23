@@ -1,0 +1,13 @@
+{
+  "app": "Buraco Lounge",
+  "texts": "LISTING-TEXTS.md",
+  "app_dir": "..",
+  "submit_profile": "production",
+  "play": { "package": "com.buraco.app", "key": "../google-play-service-account.json" },
+  "locales": {
+    "English": { "apple": "en-US", "play": "en-US", "urls": { "supportUrl": "https://salviacodelabs.com/buraco", "marketingUrl": "https://salviacodelabs.com/buraco", "privacyPolicyUrl": "https://salviacodelabs.com/buraco/privacy" } },
+    "English (U.K.)": { "apple": "en-GB", "play": "en-GB", "urls": { "supportUrl": "https://salviacodelabs.com/buraco", "marketingUrl": "https://salviacodelabs.com/buraco", "privacyPolicyUrl": "https://salviacodelabs.com/buraco/privacy" } },
+    "Português (Brasil)": { "apple": "pt-BR", "play": "pt-BR", "urls": { "supportUrl": "https://salviacodelabs.com/buraco", "marketingUrl": "https://salviacodelabs.com/buraco", "privacyPolicyUrl": "https://salviacodelabs.com/buraco/privacy" } },
+    "Dansk": { "apple": "da", "play": "da-DK", "urls": { "supportUrl": "https://salviacodelabs.com/buraco", "marketingUrl": "https://salviacodelabs.com/buraco", "privacyPolicyUrl": "https://salviacodelabs.com/buraco/privacy" } }
+  }
+}

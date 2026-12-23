@@ -29,7 +29,9 @@ export default function NewTableScreen({ navigation, route }: Props) {
   const practice = !!route.params?.practice || guest;
 
   const [players, setPlayers] = useState<'2' | '4'>('2');
-  const [seats, setSeats] = useState<SeatKind[]>(practice ? ['bot', 'bot', 'bot'] : ['friend', 'bot', 'bot']);
+  // Every seat open to friends by default: seats nobody takes become bots at start anyway, and a
+  // bot chosen here can't be taken by a friend later ("mesa cheia" with two bots in the lobby).
+  const [seats, setSeats] = useState<SeatKind[]>(practice ? ['bot', 'bot', 'bot'] : ['friend', 'friend', 'friend']);
   const [mode, setMode] = useState<PlayMode>('async');
   const [target, setTarget] = useState<(typeof TARGETS)[number]>('3000');
   const [chat, setChat] = useState(true);

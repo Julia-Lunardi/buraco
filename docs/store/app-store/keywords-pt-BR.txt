@@ -1,1 +1,1 @@
-canastra,biriba,baralho,dupla,parceiro,online,multijogador,morto,lavadeira,cartas,brasileiro
+stbl,biriba,baralho,dupla,parceiro,multijogador,lavadeira,trinca,morto,canasta,bots,mesa,ritmo

@@ -1,0 +1,1 @@
+Når du opretter et bord, er alle pladser nu åbne for dine venner. Del koden, så tager bots kun de pladser, der er tilbage, når spillet starter.

@@ -201,7 +201,8 @@ def device(shot, screen_w, island):
     shot = shot.resize((screen_w, round(shot.height * screen_w / shot.width)), Image.LANCZOS)
     short = min(screen_w, shot.height)
     bez, rim = round(short * 0.02), max(3, round(short * 0.005))
-    r = round(short * 0.105)
+    # iPhone corners are ~10% of the short side; an iPad's are far tighter.
+    r = round(short * (0.105 if max(shot.size) / short > 1.6 else 0.04))
     pw, ph = shot.width + 2 * (bez + rim), shot.height + 2 * (bez + rim)
     img = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -227,6 +228,14 @@ def paste_with_shadow(canvas, layer, xy, blur, dy, alpha):
 
 # ---------- compositions ----------
 
+def fit(layer, m):
+    """Shrink a device layer to the height left under the text, when the set asks for it."""
+    if m.get("fit_h") and layer.height > m["fit_h"]:
+        k = m["fit_h"] / layer.height
+        layer = layer.resize((round(layer.width * k), m["fit_h"]), Image.LANCZOS)
+    return layer
+
+
 def portrait(entry, raw, size, island, m):
     w, h = size
     theme = THEMES[entry.get("theme", "sand")]
@@ -249,10 +258,10 @@ def portrait(entry, raw, size, island, m):
 
     if entry.get("tilt"):
         phone = device(raw, round(m["screen_w"] * TILT_SCALE), island)
-        phone = phone.rotate(TILT_DEG, resample=Image.BICUBIC, expand=True)
+        phone = fit(phone.rotate(TILT_DEG, resample=Image.BICUBIC, expand=True), m)
         return paste_with_shadow(canvas, phone, ((w - phone.width) // 2, phone_top - round(h * 0.014)),
                                  round(w * 0.053), round(w * 0.030), 170)
-    phone = device(raw, m["screen_w"], island)
+    phone = fit(device(raw, m["screen_w"], island), m)
     return paste_with_shadow(canvas, phone, ((w - phone.width) // 2, phone_top),
                              round(w * 0.045), round(w * 0.027), 150)
 
@@ -388,6 +397,10 @@ def metrics(spec, size, entries, d):
                                        font(BODY, m["sub"])) * m["sub_lh"] if e.get("sub") else 0)
                 for e in entries)
     m["phone_top"] = max(round(h * P["phone_top"]), m["head_y"] + block + round(w * 0.06))
+    if spec["cap"] == "tablet":
+        # An iPad screen is 3:4, so bleeding it off the bottom like a phone hides a third
+        # of it — the hand, the chat box. Tablets show the whole device instead.
+        m["fit_h"] = h - m["phone_top"] - round(h * 0.035)
     return m
 
 

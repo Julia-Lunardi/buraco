@@ -204,6 +204,8 @@ const ptBR = {
   table: {
     mortoTakenShort: "pegou",
     mortoStock: "virou monte",
+    meloYou: "Você virou a mesa!",
+    meloBy: "{{name}} virou a mesa!",
     mortoBannerYou: "Você pegou o morto!",
     mortoBanner: "{{name}} pegou o morto!",
     tookPile: "{{name}} pegou a mesa (+{{n}})",
@@ -395,6 +397,7 @@ const ptBR = {
     malformed_action: "Algo deu errado. Tente de novo.",
     no_such_table: "Mesa não encontrada. Confira o código.",
     table_full: "Esta mesa já está cheia.",
+    seats_are_bots: "Os outros lugares desta mesa são de bots. Peça a quem criou a mesa uma nova, com lugares para amigos.",
     already_started: "Essa partida já começou.",
     not_host: "Só quem criou a mesa pode fazer isso.",
     account_required: "Entre com a Apple ou o Google para jogar com amigos.",

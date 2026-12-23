@@ -231,7 +231,7 @@ async def update_settings(table_id: uuid.UUID, body: TableSettingsIn, user: User
 #
 # Client → server: {"type": "auth", "token": "<access token>"} first (tokens stay out of
 #   URLs and access logs), then {"type": "action", "action": {...}}, {"type": "next_round", "preset"?: ...},
-#   {"type": "chat", "text": "..."} or {"type": "ping"}.
+#   {"type": "chat", "text": "..."}, {"type": "melo"} (the easter egg) or {"type": "ping"}.
 # Server → client: {"type": "state", "table": {...}} after every change,
 #   {"type": "chat", "message": {...}} (never from someone you blocked),
 #   {"type": "error", "code", "detail"} for that client only, {"type": "pong"}.
@@ -277,6 +277,12 @@ async def live(ws: WebSocket, table_id: uuid.UUID):
                             raise TableError(403, "account_required", "Sign in to chat.")
                         await _deliver_chat(db, await chat.post(db, user, table_id, str(message.get("text", ""))))
                         continue
+                    elif message.get("type") == "melo":
+                        table = await tables.melo(db, user, table_id)
+                        if table is None:  # too soon after the last one
+                            await db.rollback()
+                            continue
+                        match = await tables.load_match(db, table)
                     elif message.get("type") == "next_round":
                         preset = message.get("preset")
                         table, match = await tables.next_round(db, user, table_id, hub.covered(table_id),

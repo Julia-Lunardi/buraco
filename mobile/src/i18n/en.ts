@@ -204,6 +204,8 @@ const en: Messages = {
   table: {
     mortoTakenShort: "taken",
     mortoStock: "became the stock",
+    meloYou: "You flipped the table!",
+    meloBy: "{{name}} flipped the table!",
     mortoBannerYou: "You took the morto!",
     mortoBanner: "{{name}} took the morto!",
     tookPile: "{{name}} took the pile (+{{n}})",
@@ -395,6 +397,7 @@ const en: Messages = {
     malformed_action: "Something went wrong. Try again.",
     no_such_table: "Table not found. Check the code.",
     table_full: "This table is full.",
+    seats_are_bots: "The other seats at this table are for bots. Ask the host for a new table with seats for friends.",
     already_started: "That game has already started.",
     not_host: "Only whoever created the table can do that.",
     account_required: "Sign in with Apple or Google to play with friends.",

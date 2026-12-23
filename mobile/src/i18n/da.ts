@@ -204,6 +204,8 @@ const da: Messages = {
   table: {
     mortoTakenShort: "taget",
     mortoStock: "blev til bunken",
+    meloYou: "Du væltede bordet!",
+    meloBy: "{{name}} væltede bordet!",
     mortoBannerYou: "Du tog morto!",
     mortoBanner: "{{name}} tog morto!",
     tookPile: "{{name}} tog kassebunken (+{{n}})",
@@ -395,6 +397,7 @@ const da: Messages = {
     malformed_action: "Noget gik galt. Prøv igen.",
     no_such_table: "Bordet findes ikke. Tjek koden.",
     table_full: "Bordet er fuldt.",
+    seats_are_bots: "De andre pladser ved bordet er til bots. Bed værten om et nyt bord med pladser til venner.",
     already_started: "Det spil er allerede startet.",
     not_host: "Kun den, der oprettede bordet, kan gøre det.",
     account_required: "Log ind med Apple eller Google for at spille med venner.",

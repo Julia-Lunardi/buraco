@@ -9,6 +9,7 @@ import secrets
 import uuid
 import weakref
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import status
@@ -25,6 +26,7 @@ from app.engine.serialize import action_from_dict, action_to_dict
 from app.models import GameAction, GameTable, PlayMode, TableSeat, TableStatus, User
 
 SeatKind = Literal["friend", "bot"]
+MELO_COOLDOWN = timedelta(seconds=10)
 _CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L: codes are read aloud
 
 
@@ -84,6 +86,9 @@ async def join(db: AsyncSession, user: User, code: str) -> GameTable:
         raise TableError(status.HTTP_409_CONFLICT, "already_started", "This game has already started.")
     open_seat = next((s for s in table.seats if s.user_id is None and s.bot_level is None), None)
     if open_seat is None:
+        if any(s.bot_level is not None for s in table.seats):  # the host gave the free seats to bots
+            raise TableError(status.HTTP_409_CONFLICT, "seats_are_bots",
+                             "The other seats at this table are for bots. Ask the host for a table with seats for friends.")
         raise TableError(status.HTTP_409_CONFLICT, "table_full", "This table is full.")
     open_seat.user_id = user.id
     await db.flush()
@@ -177,6 +182,23 @@ async def next_round(db: AsyncSession, user: User, table_id: uuid.UUID,
     _advance(db, table, match, covered)
     await db.flush()
     return table, match
+
+
+async def melo(db: AsyncSession, user: User, table_id: uuid.UUID) -> GameTable | None:
+    """The "melô" easter egg: a frustrated player flips the table. Nothing in the game changes;
+    everyone's app shakes the table and puts it back. One flip per table every MELO_COOLDOWN, so
+    nobody's phone buzzes non-stop: None (nothing happened) if it comes sooner."""
+    table = await _locked(db, table_id)
+    seat = _seat_of(table, user)
+    if seat is None:
+        raise TableError(status.HTTP_403_FORBIDDEN, "not_seated", "You are not playing at this table.")
+    now = datetime.now(timezone.utc)
+    if table.status is TableStatus.LOBBY or (table.melo_at is not None and now - table.melo_at < MELO_COOLDOWN):
+        return None
+    table.melo_count += 1
+    table.melo_seat, table.melo_at = seat, now
+    await db.flush()
+    return table
 
 
 async def leave(db: AsyncSession, user: User, table_id: uuid.UUID) -> tuple[GameTable, Match] | None:
@@ -310,6 +332,8 @@ def table_view(table: GameTable, match: Match, user: User, *, connected: set[uui
         "winner": match.winner,
         # Per finished round: the seat that went out, or None when the stock ran out.
         "round_endings": list(match.endings),
+        # The last time someone flipped the table ("melô"): the app plays flip number `n` once.
+        "melo": {"n": table.melo_count, "seat": table.melo_seat} if table.melo_count else None,
         "rematch_id": str(table.rematch_id) if table.rematch_id else None,
         "game": shown.view_for(me) if shown is not None and me is not None else None,
         # Points each team has on the table this round (melds + canastra bonuses): provisional,

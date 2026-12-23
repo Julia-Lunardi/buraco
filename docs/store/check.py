@@ -21,7 +21,7 @@ LIMITS = {
     "google-play/full": 4000,
     "google-play/whats-new": 500,  # Play Console > Release > Release notes
 }
-LOCALES = ("en", "pt-BR")
+LOCALES = ("en", "en-GB", "pt-BR", "da")
 
 
 def main():

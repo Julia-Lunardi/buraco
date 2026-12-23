@@ -2,12 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * The support nudge: every so many finished games, one calm sheet on the game-over screen
- * ("You've played 10 games. If you like, a contribution helps keep the servers running"),
+ * ("You've played 3 games. If you like, a contribution helps keep the servers running"),
  * with a button to the Support screen and "Not now". Julia asked for it on 16.11.2026; it
  * replaces the earlier "never after a game" rule in docs/plans/tip-jar.md.
  *
  * Everything is counted on this device only: no backend, no analytics. The rules:
- * - a game counts once it is over and you had a seat; a finished table opened again is not a
+ * - a game counts once you see it is over and you had a seat, also if you leave before the points; a finished table opened again is not a
  *   new game (the last few ids are remembered);
  * - the sheet is due every NUDGE_EVERY_GAMES games since it was last shown, never within
  *   NUDGE_MIN_DAYS_APART of the last one, and not for NUDGE_REST_AFTER_CONTRIBUTION_DAYS after a
@@ -17,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const envEvery = Number(process.env.EXPO_PUBLIC_SUPPORT_NUDGE_EVERY);
 /** Games between nudges. EXPO_PUBLIC_SUPPORT_NUDGE_EVERY=1 makes testing quick. */
-export const NUDGE_EVERY_GAMES = Number.isInteger(envEvery) && envEvery > 0 ? envEvery : 10;
+export const NUDGE_EVERY_GAMES = Number.isInteger(envEvery) && envEvery > 0 ? envEvery : 3;
 export const NUDGE_MIN_DAYS_APART = 3;
 export const NUDGE_REST_AFTER_CONTRIBUTION_DAYS = 180;
 
@@ -72,11 +72,18 @@ export interface NudgeView {
   games: number;
 }
 
+export interface FinishedGame {
+  /** Finished games so far, this one included. */
+  games: number;
+  /** This game brought up the support sheet (or did, before it was closed). */
+  nudged: boolean;
+}
+
 export interface NudgeController {
   getState(): NudgeView;
   subscribe(listener: () => void): () => void;
-  /** Call when a game-over screen is shown for a table you sat at. Safe to call repeatedly. */
-  gameFinished(tableId: string): Promise<void>;
+  /** Call when you see that a game you sat at is over (its final table or its result). Safe to call repeatedly. */
+  gameFinished(tableId: string): Promise<FinishedGame>;
   /** Either button: the sheet goes away and today counts as shown. */
   dismiss(): Promise<void>;
   /** A contribution went through (or is pending): rest for a while. */
@@ -112,7 +119,9 @@ export function createNudge(storage: NudgeStorage = asyncNudgeStorage, now: () =
       await ready();
       const next = countGame(state, tableId);
       if (next !== state) await save(next);
-      show({ visible: nudgeDue(state, now(), every), games: state.games });
+      const due = nudgeDue(state, now(), every);
+      show({ visible: due, games: state.games });
+      return { games: state.games, nudged: due || (state.nudgedAt !== null && state.nudgedGames === state.games) };
     },
     async dismiss() {
       await ready();
