@@ -51,7 +51,7 @@ Once, not per language:
 | Marketing URL | optional |
 | Copyright | `2026 Salvia Code Labs` |
 | Age rating | answer the questionnaire honestly: the app has **in-app chat between players**, with mute, report and block, and **no** gambling, violence or web access |
-| App Review notes | say that tapping "Play against bots without an account" needs no sign-in, that friend tables need Sign in with Apple, that the three in-app purchases are optional contributions that unlock nothing, and (private, for the reviewers only; never in a listing or release note) that with the app in Portuguese a double tap on the top of the table plays a harmless animation: the table flips and goes back |
+| App Review notes | say that tapping "Play against bots without an account" needs no sign-in, that friend tables need Sign in with Apple, that the three in-app purchases are optional contributions that unlock nothing, and (private, for the reviewers only; never in a listing or release note) that with the app in Portuguese a double tap on the top of the table plays a harmless animation: the cards fly up and fall back in place |
 
 **In-app purchases ship with the first version.** The three tip-jar consumables each need their own
 name, description and review screenshot in App Store Connect, submitted alongside the build. A

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /**
  * "MELÔ!" (from "melou": it's ruined). In Brazil, a frustrated player yells it and flips the
  * table. An easter egg: with the app in Portuguese, a double tap on the top of the table shakes
- * it, throws the cards about and puts everything back. The server passes it on, so everyone at
+ * it and throws all the cards in the air, as if it had been turned over; they fall anywhere
+ * on it, some with the back up, and then go back to their places. The server passes it on, so everyone at
  * the table sees it, in any language, and whoever is away sees it when they open the table.
  */
 export interface Melo {

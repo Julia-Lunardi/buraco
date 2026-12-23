@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import Card from './Card';
 import { useFlights } from './flights';
 import { Loose } from './MeloShout';
 import { CARD_MOVE_MS, CSS_EASE } from './timing';
@@ -26,7 +27,7 @@ export function CardSlot({ id, left, top = 0, zIndex, children, style }: SlotPro
                    style={[{ position: 'absolute', left, top, zIndex,
                              transitionProperty: ['left', 'top'], transitionDuration: CARD_MOVE_MS,
                              transitionTimingFunction: CSS_EASE }, style]}>
-      <Loose seed={id}>
+      <Loose seed={id} front={children} back={<Card faceDown size="table" />}>
         <View collapsable={false} ref={(view) => flights?.register(`card:${id}`, view)}>{children}</View>
       </Loose>
     </Animated.View>
