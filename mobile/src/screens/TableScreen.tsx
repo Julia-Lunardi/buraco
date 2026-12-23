@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,7 +19,7 @@ import { useSupportNudge } from '../features/support/useTipJar';
 import Hand from '../features/table/Hand';
 import MeldRow from '../features/table/MeldRow';
 import { useDoubleTap, useMelo } from '../features/table/melo';
-import MeloShout, { MeloProvider, useMeloMotion } from '../features/table/MeloShout';
+import MeloShout, { MeloLayer, MeloProvider, useMeloMotion } from '../features/table/MeloShout';
 import { DiscardPile, MortoStacks, Stock } from '../features/table/Piles';
 import FeltTexture from '../features/table/Felt';
 import { FlightsProvider, useCardFlights } from '../features/table/flights';
@@ -361,7 +361,7 @@ export default function TableScreen({ navigation, route }: Props) {
       <Text style={[type.caption, { fontSize: 11, lineHeight: 15, color: c.tableInkSoft, textAlign: 'center' }]} numberOfLines={2}>{modeLabel}</Text>
     </View>
   ) : null;
-  // The easter egg's spot: two quick taps up here flip the table (nothing else here takes a tap
+  // The easter egg's spot: two quick taps up here throw the cards in the air (nothing else here takes a tap
   // but the chat button). Not announced to screen readers, like any easter egg.
   const topOfTable = (
     <Pressable accessible={false} onPress={onTopTap} disabled={!canFlip} style={{ gap: landscape ? 6 : 10 }}>
@@ -420,8 +420,6 @@ export default function TableScreen({ navigation, route }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.table }}>
-      {/* What's under the table: only seen while it's flipped. */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]} />
       <Animated.View style={[{ flex: 1, backgroundColor: c.table, paddingTop: insets.top + (landscape ? 4 : space.space2),
                                paddingBottom: insets.bottom + (landscape ? 4 : space.space3), paddingLeft: insets.left, paddingRight: insets.right },
                              meloMotion.tableStyle]}>
@@ -459,6 +457,7 @@ export default function TableScreen({ navigation, route }: Props) {
       </MeloProvider>
       {flights.layer}
       </Animated.View>
+      <MeloLayer motion={meloMotion.motion} />
       {chatAvailable ? (
         <ChatPanel visible={chatOpen} onClose={() => { chat.markSeen(); setChatOpen(false); }} table={table} chat={chat}
                    myUserId={user?.id} send={say} />

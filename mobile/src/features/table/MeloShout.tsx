@@ -1,107 +1,208 @@
 import * as Haptics from 'expo-haptics';
-import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, {
-  Easing, type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
+  Easing, type SharedValue, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence,
+  withSpring, withTiming,
 } from 'react-native-reanimated';
 
 import { useTheme } from '../../theme';
+import {
+  FIRST_LANDS_AT, type Home, HOME_AT, LAST_LANDS_AT, leavesAt, MELO_MS, poseAt, rattleAt, shakeAt, STAGGER_MS, THROW_AT,
+} from './meloFlight';
+import { useCardSizes } from './sizes';
 
-// The moment, in ms: the table rattles, goes over with its cards in the air, hangs there while
-// the yell is on screen, and drops back into place.
-const TIP_AT = 600;
-const TIP_MS = 420;
-const HANG_MS = 900;
-const DROP_MS = 380;
-const LANDS_AT = TIP_AT + TIP_MS + HANG_MS + DROP_MS;
-export const MELO_MS = LANDS_AT + 650;
 const YELL_AT = 450;
 const BUZZ_EVERY_MS = 110;
 
+/** One thing lying on the table that can be thrown. */
+interface Item {
+  seed: number;
+  view: View;
+  /** What flies, and what shows when it's turned over (a face-down card: the same). */
+  front: ReactNode;
+  back: ReactNode;
+  /** A stack or a closed hand: how many cards come out of it, and how far apart they lie. */
+  n: number;
+  step: number;
+  /** Of these cards only the tops show in their place. */
+  tucked: boolean;
+}
+
 interface MeloMotion {
-  /** Time since it started, in ms: what the shaking follows. */
+  /** Time since it started, in ms (0: nothing is happening). Everything follows from it. */
   beat: SharedValue<number>;
-  /** How hard everything shakes, 0..1. */
-  shake: SharedValue<number>;
-  /** How far the table is over and its cards are thrown, 0..1. */
-  toss: SharedValue<number>;
+  /** 1 once the flying cards are ready (MeloLayer), so nothing leaves the table without them. */
+  ready: SharedValue<number>;
+  takeOff(): void;
+  playing: boolean;
+  items: Map<string, Item>;
 }
 
 const MeloContext = createContext<MeloMotion | null>(null);
 export const MeloProvider = MeloContext.Provider;
 
-/** The table's motion while someone flips it: `motion` for the cards (MeloProvider), `tableStyle`
- * for the table itself. Everything is back at exactly zero at the end. With the phone's Reduce
+/** The motion while someone "turns the table": `motion` for the cards (MeloProvider, MeloLayer),
+ * and `tableStyle` for the table, which stays in place and only shakes. With the phone's Reduce
  * Motion on nothing moves; the yell (MeloShout) still shows. */
 export function useMeloMotion(playing: boolean) {
   const still = useReducedMotion();
   const beat = useSharedValue(0);
-  const shake = useSharedValue(0);
-  const toss = useSharedValue(0);
+  const ready = useSharedValue(0);
+  const [items] = useState(() => new Map<string, Item>());
+  const moving = playing && !still;
 
   useEffect(() => {
-    if (!playing || still) return undefined;
+    if (!moving) return undefined;
     beat.value = 0;
     beat.value = withTiming(MELO_MS, { duration: MELO_MS, easing: Easing.linear });
-    shake.value = withSequence(
-      withTiming(1, { duration: TIP_AT, easing: Easing.in(Easing.quad) }),
-      withDelay(TIP_MS + HANG_MS - 250, withTiming(0.25, { duration: 250 })),
-      withDelay(DROP_MS, withTiming(0.9, { duration: 30 })), // it lands with a jolt
-      withTiming(0, { duration: 420, easing: Easing.out(Easing.quad) }));
-    toss.value = withDelay(TIP_AT, withSequence(
-      withTiming(1, { duration: TIP_MS, easing: Easing.out(Easing.back(1.4)) }),
-      withDelay(HANG_MS, withTiming(0, { duration: DROP_MS, easing: Easing.in(Easing.quad) })),
-      withTiming(0.07, { duration: 110, easing: Easing.out(Easing.quad) }),
-      withTiming(0, { duration: 110, easing: Easing.in(Easing.quad) })));
-    // Gone mid-flip (the screen closed, the game ended): next time the table is in its place.
-    return () => { beat.value = 0; shake.value = 0; toss.value = 0; };
-  }, [beat, playing, shake, still, toss]);
+    // Gone halfway (the screen closed, the game ended): next time everything is in its place.
+    return () => { beat.value = 0; ready.value = 0; };
+  }, [beat, moving, ready]);
 
-  const tableStyle = useAnimatedStyle(() => ({
-    transform: [
-      { perspective: 900 },
-      { translateX: shake.value * 9 * Math.sin(beat.value / 15) },
-      { translateY: shake.value * 6 * Math.sin(beat.value / 11) - toss.value * 30 },
-      { rotateX: `${toss.value * 56}deg` },
-      { rotateZ: `${shake.value * 1.4 * Math.sin(beat.value / 19) - toss.value * 8}deg` },
-      { scale: 1 - toss.value * 0.1 },
-    ],
-  }));
-  const motion = useMemo<MeloMotion>(() => ({ beat, shake, toss }), [beat, shake, toss]);
-  return { motion, tableStyle };
-}
-
-/** A fixed scatter in -1..1 for (seed, i): each card flies its own way, the same on every frame. */
-const scatter = (seed: number, i: number) => {
-  const x = Math.sin((seed + 1) * 12.9898 + i * 78.233) * 43758.5453;
-  return (x - Math.floor(x)) * 2 - 1;
-};
-
-/** Something loose on the table (a card, a stack): it rattles and flies when the table is
- * flipped, and is always back in its own place afterwards. */
-export function Loose({ seed, children }: { seed: number; children: ReactNode }) {
-  const melo = useContext(MeloContext);
-  const dx = scatter(seed, 1) * 85;
-  const dy = scatter(seed, 2) * 95;
-  const turn = scatter(seed, 3) * 75;
-  const phase = scatter(seed, 4) * 6;
-  const style = useAnimatedStyle(() => {
-    const shake = melo ? melo.shake.value : 0;
-    const toss = melo ? melo.toss.value : 0;
-    const beat = melo ? melo.beat.value : 0;
+  const tableStyle = useAnimatedStyle(() => {
+    const shake = shakeAt(beat.value);
     return {
       transform: [
-        { translateX: shake * 3 * Math.sin(beat / 13 + phase) + toss * dx },
-        { translateY: shake * 4 * Math.sin(beat / 10 + phase * 2) + toss * dy },
-        { rotate: `${shake * 7 * Math.sin(beat / 16 + phase) + toss * turn}deg` },
+        { translateX: shake * 7 * Math.sin(beat.value / 15) },
+        { translateY: shake * 5 * Math.sin(beat.value / 11) },
       ],
     };
   });
-  return <Animated.View style={style}>{children}</Animated.View>;
+  const takeOff = useCallback(() => ready.set(1), [ready]);
+  const motion = useMemo<MeloMotion>(() => ({ beat, ready, takeOff, playing: moving, items }), [beat, items, moving, ready, takeOff]);
+  return { motion, tableStyle };
 }
 
-/** "MELÔ!" across the table, with who did it. Covers the table while it's over, so a tap meant
- * for a card can't land on another one. The phone rattles along and thumps as the table lands. */
+interface LooseProps {
+  seed: number;
+  /** What is seen flying: `front`, and `back` when it's turned over (default: the same). */
+  front: ReactNode;
+  back?: ReactNode;
+  n?: number;
+  step?: number;
+  tucked?: boolean;
+  style?: ViewStyle;
+  children: ReactNode;
+}
+
+/** Something loose on the table (a card, a stack, a closed hand). It rattles in its place; while
+ * its cards are thrown about (MeloLayer draws those) it isn't there. */
+export function Loose({ seed, front, back = front, n = 1, step = 0, tucked = false, style, children }: LooseProps) {
+  const melo = useContext(MeloContext);
+  const id = useId();
+  const ref = useRef<View>(null);
+  const items = melo?.items;
+  const beat = melo?.beat;
+  const ready = melo?.ready;
+  useEffect(() => { // every render: the copy that flies is the card as it looks now
+    if (ref.current) items?.set(id, { seed, view: ref.current, front, back, n, step, tucked });
+  });
+  useEffect(() => () => { items?.delete(id); }, [id, items]);
+
+  const inPlace = useAnimatedStyle(() => {
+    const ms = beat ? beat.value : 0;
+    const rattle = rattleAt(ms, seed);
+    const gone = !!ready && ready.value === 1 && ms > (n > 1 ? THROW_AT + STAGGER_MS : leavesAt(seed)) && ms < HOME_AT;
+    return {
+      opacity: gone ? 0 : 1,
+      transform: [{ translateX: rattle.x }, { translateY: rattle.y }, { rotate: `${rattle.spin}deg` }],
+    };
+  }, [beat, n, ready, seed]);
+  return (
+    <Animated.View style={[style, inPlace]}>
+      <View ref={ref} collapsable={false}>{children}</View>
+    </Animated.View>
+  );
+}
+
+interface Flyer extends Home {
+  key: string;
+  seed: number;
+  front: ReactNode;
+  back: ReactNode;
+  tucked: boolean;
+}
+
+const place = (view: View) => new Promise<{ x: number; y: number; w: number; h: number }>((resolve) => {
+  view.measureInWindow((x, y, w, h) => resolve({ x, y, w, h }));
+});
+
+/** The thrown cards, over everything on the table: they fall anywhere on it, and inside the
+ * table they'd go under the panels. Copies of what lies there, made as the rattling starts. */
+export function MeloLayer({ motion }: { motion: MeloMotion }) {
+  const { beat, items, playing, ready, takeOff } = motion;
+  const { width, height } = useWindowDimensions();
+  const { w: cardW, h: cardH } = useCardSizes().table;
+  const layer = useRef<View>(null);
+  const [flyers, setFlyers] = useState<Flyer[]>([]);
+
+  useEffect(() => {
+    if (!playing || !layer.current) return undefined;
+    let alive = true;
+    const all = [...items.entries()];
+    void Promise.all([place(layer.current), ...all.map(([, item]) => place(item.view))]).then(([origin, ...places]) => {
+      if (!alive) return;
+      const next = all.flatMap(([id, item], i) => {
+        const { x, y, w, h } = places[i];
+        if (!w || !h) return [];
+        return Array.from({ length: item.n }, (_, k): Flyer => ({
+          key: `${id}:${k}`, seed: item.seed + k, front: item.front, back: item.back, tucked: item.tucked,
+          x: x - origin.x + k * item.step, y: y - origin.y, w: item.tucked ? cardW : w, h: item.tucked ? cardH : h,
+          screenW: width, screenH: height,
+        }));
+      });
+      // Overlapping cards lie left to right and top to bottom: they come home in the same order.
+      setFlyers(next.sort((a, b) => Math.round(a.y) - Math.round(b.y) || a.x - b.x));
+    });
+    return () => { alive = false; };
+  }, [cardH, cardW, height, items, playing, width]);
+  useEffect(() => { if (flyers.length) takeOff(); }, [flyers, takeOff]);
+
+  return (
+    <View ref={layer} collapsable={false} pointerEvents="none" importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden style={[StyleSheet.absoluteFill, { zIndex: 250 }]}>
+      {playing ? flyers.map((flyer) => <Thrown key={flyer.key} flyer={flyer} beat={beat} ready={ready} />) : null}
+    </View>
+  );
+}
+
+function Thrown({ flyer, beat, ready }: { flyer: Flyer; beat: SharedValue<number>; ready: SharedValue<number> }) {
+  const { seed, x, y, w, h, screenW, screenH, tucked, front, back } = flyer;
+  const pose = useDerivedValue(() => poseAt(beat.value, seed, { x, y, w, h, screenW, screenH }));
+  const flight = useAnimatedStyle(() => {
+    const at = pose.value;
+    const away = ready.value === 1 && beat.value > leavesAt(seed) && beat.value < HOME_AT;
+    const sinking = tucked ? Math.min(1, (HOME_AT - beat.value) / 160) : 1; // back behind the edge of their panel
+    return {
+      opacity: away ? sinking : 0,
+      transform: [
+        { perspective: 700 },
+        { translateX: at.x },
+        { translateY: at.y },
+        { rotate: `${at.spin}deg` },
+        { rotateX: `${at.tiltX}deg` },
+        { rotateY: `${at.turn}deg` },
+        { scale: at.scale },
+      ],
+    };
+  });
+  const frontStyle = useAnimatedStyle(() => ({ opacity: pose.value.backUp ? 0 : 1 }));
+  const backStyle = useAnimatedStyle(() => ({ opacity: pose.value.backUp ? 1 : 0 }));
+  return (
+    <Animated.View style={[{ position: 'absolute', left: x, top: y, width: w, height: h }, flight]}>
+      <Animated.View style={frontStyle}>{front}</Animated.View>
+      {/* Seen from behind, so drawn mirrored: turned over it reads the right way. */}
+      <Animated.View style={[StyleSheet.absoluteFill, backStyle]}>
+        <View style={{ transform: [{ scaleX: -1 }] }}>{back}</View>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** "MELÔ!" across the table, with who did it. Covers the table while the cards fly, so a tap
+ * meant for a card can't land on another one. The phone rattles along, patters as they land,
+ * and thumps once more when all are home. */
 export default function MeloShout({ by, onDone }: { by: string; onDone(): void }) {
   const { c, type } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -109,27 +210,29 @@ export default function MeloShout({ by, onDone }: { by: string; onDone(): void }
   const yell = useSharedValue(0);
   const shiver = useSharedValue(0);
   const echo = useSharedValue(0);
+  const over = useSharedValue(0);
 
   useEffect(() => {
     const at = still ? 0 : YELL_AT;
-    yell.value = withDelay(at, withSequence(
-      withSpring(1, { damping: 7, stiffness: 210, mass: 0.7 }),
-      withDelay(Math.max(0, LANDS_AT - at - 900), withTiming(0, { duration: 260, easing: Easing.in(Easing.quad) }))));
+    yell.value = withDelay(at, withSpring(1, { damping: 7, stiffness: 210, mass: 0.7 }));
+    // It makes way for the mess on the table (with nothing moving, it stays to the end).
+    over.value = withDelay(still ? MELO_MS - 300 : LAST_LANDS_AT + 60, withTiming(1, { duration: 240, easing: Easing.in(Easing.quad) }));
     if (!still) {
       shiver.value = withRepeat(withSequence(withTiming(1, { duration: 40 }), withTiming(-1, { duration: 40 })), -1, true);
       echo.value = withDelay(at + 120, withRepeat(withTiming(1, { duration: 520, easing: Easing.out(Easing.quad) }), 3, false));
     }
-    const thump = () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}); };
+    const thump = (style = Haptics.ImpactFeedbackStyle.Heavy) => { void Haptics.impactAsync(style).catch(() => {}); };
     const timers = still ? [setTimeout(thump, 0)] : [
-      ...Array.from({ length: Math.floor((LANDS_AT - DROP_MS) / BUZZ_EVERY_MS) }, (_, i) => setTimeout(thump, i * BUZZ_EVERY_MS)),
-      setTimeout(thump, LANDS_AT),
+      ...Array.from({ length: Math.ceil(THROW_AT / BUZZ_EVERY_MS) + 1 }, (_, i) => setTimeout(thump, i * BUZZ_EVERY_MS)),
+      ...Array.from({ length: 6 }, (_, i) => setTimeout(thump, FIRST_LANDS_AT + i * 90, Haptics.ImpactFeedbackStyle.Light)),
+      setTimeout(thump, HOME_AT, Haptics.ImpactFeedbackStyle.Medium),
     ];
     timers.push(setTimeout(onDone, MELO_MS));
     return () => timers.forEach(clearTimeout);
-  }, [echo, onDone, shiver, still, yell]);
+  }, [echo, onDone, over, shiver, still, yell]);
 
   const yellStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, yell.value * 3),
+    opacity: Math.min(1, yell.value * 3) * (1 - over.value),
     transform: [{ translateX: shiver.value * 3 }, { rotate: `${-9 + shiver.value * 1.2}deg` }, { scale: 0.3 + 0.7 * yell.value }],
   }));
   // The yell carries: copies of it grow and fade out.
@@ -137,7 +240,7 @@ export default function MeloShout({ by, onDone }: { by: string; onDone(): void }
     opacity: echo.value === 0 || echo.value === 1 ? 0 : 0.45 * (1 - echo.value) * Math.min(1, yell.value),
     transform: [{ rotate: '-9deg' }, { scale: 1 + 0.9 * echo.value }],
   }));
-  const byStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, yell.value)) }));
+  const byStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, yell.value)) * (1 - over.value) }));
 
   const fontSize = Math.min(150, width * 0.25, height * 0.32);
   const word = { fontFamily: type.score.fontFamily, fontSize, lineHeight: fontSize * 1.35, color: c.accent, textAlign: 'center' as const,
