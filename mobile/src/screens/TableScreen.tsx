@@ -1,7 +1,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getHint, getTable, rematch, type TableView } from '../api/tables';
@@ -12,10 +13,13 @@ import SegmentedControl from '../components/SegmentedControl';
 import ChatButton from '../features/chat/ChatButton';
 import ChatPanel from '../features/chat/ChatPanel';
 import { useChat } from '../features/chat/useChat';
+import { askForRating, RATING_SETTLE_MS } from '../features/support/rating';
 import SupportNudge from '../features/support/SupportNudge';
 import { useSupportNudge } from '../features/support/useTipJar';
 import Hand from '../features/table/Hand';
 import MeldRow from '../features/table/MeldRow';
+import { useDoubleTap, useMelo } from '../features/table/melo';
+import MeloShout, { MeloProvider, useMeloMotion } from '../features/table/MeloShout';
 import { DiscardPile, MortoStacks, Stock } from '../features/table/Piles';
 import FeltTexture from '../features/table/Felt';
 import { FlightsProvider, useCardFlights } from '../features/table/flights';
@@ -28,7 +32,7 @@ import { useCardSizes } from '../features/table/sizes';
 import TeamWell from '../features/table/TeamWell';
 import TurnClock, { LIVE_TURN_SECONDS } from '../features/table/TurnClock';
 import { analyse, blockedTrinca, RULES, sortHand } from '../game/melds';
-import { t } from '../i18n';
+import { i18n, t } from '../i18n';
 import type { RootStackParamList } from '../navigation/types';
 import PushPrimer from '../notifications/PushPrimer';
 import { usePushOffer } from '../notifications/usePushOffer';
@@ -51,7 +55,7 @@ export default function TableScreen({ navigation, route }: Props) {
   const { c, space, radius, size, type } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const { table, connected, error, act, nextRound, chat: liveChat, say } = useTableSocket(tableId);
+  const { table, connected, error, act, nextRound, chat: liveChat, say, melo: lastMelo, flip } = useTableSocket(tableId);
   const { user } = useAuth();
   const chat = useChat(tableId, liveChat, user?.id);
   const [chatOpen, setChatOpen] = useState(false);
@@ -143,11 +147,33 @@ export default function TableScreen({ navigation, route }: Props) {
   const [continued, setContinued] = useState(-1); // the round count when you last tapped Continue
   const reviewing = !!table && (table.status === 'round_over' || table.status === 'finished')
     && table.game?.phase === 'over' && continued !== table.rounds.length;
-  // A game you sat at is over and its result is on screen: it counts toward the support nudge.
-  const gameOver = !!table && table.status === 'finished' && !ending && !reviewing && table.my_seat !== null;
+  // A game you sat at is over: it counts toward the support nudge from its final table on, so
+  // going back without tapping Continue counts too. The sheet itself waits for the result screen.
+  const finished = !!table && table.status === 'finished' && table.my_seat !== null;
   useEffect(() => {
-    if (gameOver) void nudge.gameFinished(tableId);
+    if (finished) void nudge.gameFinished(tableId);
+  }, [finished, tableId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gameOver = finished && !ending && !reviewing;
+  // On a game without the nudge (or with nothing to offer in it), the store's own rating prompt may come.
+  useEffect(() => {
+    if (!gameOver) return undefined;
+    let here = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void nudge.gameFinished(tableId).then(({ games, nudged }) => {
+      if (!here || push.visible) return;
+      timer = setTimeout(() => { if (!nudged || !nudge.canOffer()) void askForRating(games); }, RATING_SETTLE_MS);
+    });
+    return () => { here = false; clearTimeout(timer); };
   }, [gameOver, tableId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "MELÔ!": someone flipped the table. It plays once the table itself is in view.
+  const melo = useMelo(tableId, lastMelo, !!game && (table?.status === 'playing' || reviewing) && !ending && !chatOpen && !push.visible);
+  const meloMotion = useMeloMotion(melo.playing !== null);
+  const { done: meloOver } = melo;
+  const { remember } = flights;
+  // Cards that moved meanwhile were measured in mid-air: measure again now they're in place.
+  const meloDone = useCallback(() => { meloOver(); void remember(); }, [meloOver, remember]);
+  const canFlip = i18n.locale === 'pt-BR' && connected && !melo.playing;
+  const onTopTap = useDoubleTap(flip);
   // The chat keeps up while it is open: what you are reading is not "new".
   const { markSeen } = chat;
   useEffect(() => { if (chatOpen) markSeen(); }, [chatOpen, markSeen]);
@@ -335,6 +361,14 @@ export default function TableScreen({ navigation, route }: Props) {
       <Text style={[type.caption, { fontSize: 11, lineHeight: 15, color: c.tableInkSoft, textAlign: 'center' }]} numberOfLines={2}>{modeLabel}</Text>
     </View>
   ) : null;
+  // The easter egg's spot: two quick taps up here flip the table (nothing else here takes a tap
+  // but the chat button). Not announced to screen readers, like any easter egg.
+  const topOfTable = (
+    <Pressable accessible={false} onPress={onTopTap} disabled={!canFlip} style={{ gap: landscape ? 6 : 10 }}>
+      {modePill}
+      {theirWell}
+    </Pressable>
+  );
   const noticeRow = (
     <View style={{ minHeight: 28, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
                    columnGap: space.space3, rowGap: space.space2 }}>
@@ -385,16 +419,20 @@ export default function TableScreen({ navigation, route }: Props) {
   ) : null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.table, paddingTop: insets.top + (landscape ? 4 : space.space2),
-                   paddingBottom: insets.bottom + (landscape ? 4 : space.space3), paddingLeft: insets.left, paddingRight: insets.right }}>
+    <View style={{ flex: 1, backgroundColor: c.table }}>
+      {/* What's under the table: only seen while it's flipped. */}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]} />
+      <Animated.View style={[{ flex: 1, backgroundColor: c.table, paddingTop: insets.top + (landscape ? 4 : space.space2),
+                               paddingBottom: insets.bottom + (landscape ? 4 : space.space3), paddingLeft: insets.left, paddingRight: insets.right },
+                             meloMotion.tableStyle]}>
       <FeltTexture />
+      <MeloProvider value={meloMotion.motion}>
       <FlightsProvider api={flights.api}>
       {landscape ? (
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: gutter, gap: 6 }}
                     onScrollEndDrag={flights.remember} onMomentumScrollEnd={flights.remember}
                     onLayout={(e) => setViewportH(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContentH(h)}>
-          {modePill}
-          {theirWell}
+          {topOfTable}
           <View style={{ flexGrow: 1, minHeight: 2 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.space4 }}>
             {piles}
@@ -408,8 +446,7 @@ export default function TableScreen({ navigation, route }: Props) {
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: gutter, gap: 10 }}
                     onScrollEndDrag={flights.remember} onMomentumScrollEnd={flights.remember}
                     onLayout={(e) => setViewportH(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContentH(h)}>
-          {modePill}
-          {theirWell}
+          {topOfTable}
           <View style={{ flexGrow: 1, minHeight: space.space3 }} />
           {piles}
           {noticeRow}
@@ -419,7 +456,9 @@ export default function TableScreen({ navigation, route }: Props) {
         </ScrollView>
       )}
       </FlightsProvider>
+      </MeloProvider>
       {flights.layer}
+      </Animated.View>
       {chatAvailable ? (
         <ChatPanel visible={chatOpen} onClose={() => { chat.markSeen(); setChatOpen(false); }} table={table} chat={chat}
                    myUserId={user?.id} send={say} />
@@ -427,6 +466,10 @@ export default function TableScreen({ navigation, route }: Props) {
       {morto && !ending ? (
         <MortoBanner key={morto.key} ours={morto.team === myTeam}
                      text={morto.seat === me ? t('table.mortoBannerYou') : t('table.mortoBanner', { name: seatName(table, morto.seat) })} />
+      ) : null}
+      {melo.playing ? (
+        <MeloShout key={melo.playing.n} onDone={meloDone}
+                   by={melo.playing.seat === me ? t('table.meloYou') : t('table.meloBy', { name: seatName(table, melo.playing.seat) })} />
       ) : null}
       {ending ? <RoundEnd table={table} onDone={endingDone} /> : null}
       <PushPrimer visible={push.visible} onAllow={() => { void push.allow(); }} onLater={() => { void push.later(); }} />

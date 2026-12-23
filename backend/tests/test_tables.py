@@ -69,6 +69,18 @@ async def test_join_by_code_takes_the_first_open_seat(sessions):
         assert [s.user_id for s in table.seats] == [ana.id, bia.id, None, caio.id]
 
 
+async def test_seats_given_to_bots_refuse_joiners_with_their_own_reason(sessions):
+    # A 4-player table with partner=friend and opponents=bot has one seat for a friend; the
+    # third person used to get "table_full" while the lobby showed two seats (both bots).
+    async with sessions() as db:
+        ana, bia, caio = await make_user(db), await make_user(db, "Bia"), await make_user(db, "Caio")
+        table = await tables.create_table(db, ana, num_players=4, seats=["bot", "friend", "bot"])
+        await tables.join(db, bia, table.code)
+        with pytest.raises(TableError) as exc:
+            await tables.join(db, caio, table.code)
+        assert exc.value.code == "seats_are_bots"
+
+
 async def test_full_table_and_started_table_refuse_joiners(sessions):
     async with sessions() as db:
         ana, bia, caio = await make_user(db), await make_user(db, "Bia"), await make_user(db, "Caio")

@@ -253,6 +253,41 @@ def test_ws_play_and_both_players_see_each_move(live, monkeypatch):
         assert ws_ana.receive_json() == {"type": "pong"}
 
 
+def test_ws_melo_reaches_everyone_and_whoever_opens_the_table_later(live, monkeypatch):
+    ana = sync_sign_in(live, monkeypatch, "g-ana", "Ana")
+    bia = sync_sign_in(live, monkeypatch, "g-bia", "Bia")
+    table = live.post("/tables", json={"num_players": 4, "seats": ["friend", "bot", "bot"]}, headers=bearer(ana)).json()
+    assert table["melo"] is None
+    live.post("/tables/join", json={"code": table["code"]}, headers=bearer(bia))
+    url = f"/tables/{table['id']}"
+
+    with live.websocket_connect(f"{url}/ws") as ws_ana:
+        ws_ana.send_json({"type": "auth", "token": ana})
+        next_state(ws_ana)
+        ws_ana.send_json({"type": "melo"})  # nothing to flip in the lobby
+        ws_ana.send_json({"type": "ping"})
+        assert ws_ana.receive_json() == {"type": "pong"}
+        before = live.post(f"{url}/start", headers=bearer(ana)).json()
+        assert next_state(ws_ana)["melo"] is None
+
+        with live.websocket_connect(f"{url}/ws") as ws_bia:
+            ws_bia.send_json({"type": "auth", "token": bia})
+            next_state(ws_bia)
+            next_state(ws_ana)  # Bia arrived
+            ws_bia.send_json({"type": "melo"})  # not her turn: that is when people flip tables
+            for ws in (ws_ana, ws_bia):
+                state = next_state(ws)
+                assert state["melo"] == {"n": 1, "seat": 1}
+            assert state["current_seat"] == before["current_seat"] and state["steps"] == []
+            ws_bia.send_json({"type": "melo"})  # again at once: ignored, and no error
+            ws_bia.send_json({"type": "ping"})
+            assert ws_bia.receive_json() == {"type": "pong"}
+
+    later = live.get(url, headers=bearer(ana)).json()
+    assert later["melo"] == {"n": 1, "seat": 1}
+    assert later["game"] == before["game"]  # the game itself is untouched
+
+
 # --- live takeover (tested without TestClient: it does not deliver a mid-test
 # disconnect to the server handler the way a real server does) ----------------------
 

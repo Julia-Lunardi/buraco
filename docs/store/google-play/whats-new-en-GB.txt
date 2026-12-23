@@ -1,0 +1,1 @@
+When you make a new table, every seat is now open to your friends. Share the code, and bots take only the seats that are left when the game starts.

@@ -45,11 +45,19 @@ before any screenshot exists.
 | `phone-ios` | iPhone 16 Pro Max portrait | — (the one set you cannot do without) |
 | `phone-ios-ls` | iPhone landscape | — |
 | `phone-android` | Pixel 9 portrait | `phone-ios` |
-| `tablet-ios` | iPad Pro 13" portrait | `phone-ios` |
-| `tablet-ios-ls` | iPad Pro 13" landscape | `phone-ios-ls` |
+| `tablet-ios` | iPad Pro 13" portrait | — (Apple rejects iPhone screens in an iPad frame) |
+| `tablet-ios-ls` | iPad Pro 13" landscape | — |
 | `tablet-android-ls` | Pixel Tablet landscape | `tablet-ios-ls` |
 
 What each slot shows is in `captions.json` under `_slots`.
+
+iPad slides show the whole device rather than bleeding it off the bottom like the
+phones: a 3:4 screen cropped that way loses the hand and the chat box. On iPad the
+New table form fits one screen, so slot 02 is set to *4 · pairs* + *At your pace*
+and slot 04 left at the defaults, or the two look identical. The simulator is the
+iPad Pro 13-inch (M5), whose screenshots are exactly 2064 × 2752. Switch its language
+for pt-BR with `xcrun simctl spawn <udid> defaults write -g AppleLanguages -array pt-BR`
+(and `AppleLocale pt_BR`), then reboot it so the status-bar date follows.
 
 ### Capturing on the iOS simulator
 

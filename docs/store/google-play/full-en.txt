@@ -1,6 +1,6 @@
 Missing your friends? Invite them to a game of buraco.
 
-Buraco Lounge brings the Brazilian card game to your phone and tablet. Play with friends, or practise against bots without creating an account.
+Buraco Lounge brings the Brazilian card game, a close relative of canasta, to your phone and tablet. Play buraco online with friends, or practise against bots without creating an account.
 
 PLAY YOUR WAY
 • Live: everyone plays now, with a turn clock. If someone drops, a bot holds their seat until they're back.
@@ -29,4 +29,4 @@ Large, clear cards, a readable font, dark mode, portrait or landscape, and layou
 NO ADS, NO RUSH
 No ads and no tracking. If you like, you can make an optional contribution in Settings to help pay for the servers that keep the tables running. It unlocks nothing: everyone plays the same game.
 
-Sign in with Google to play with friends.
+Playing against bots needs no account. Sign in to play with friends.

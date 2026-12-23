@@ -1,3 +1,4 @@
+import type { Melo } from '../features/table/melo';
 import { api } from './client';
 
 export type TableStatus = 'lobby' | 'playing' | 'round_over' | 'finished';
@@ -104,6 +105,8 @@ export interface TableView {
   /** Set once someone at a finished table asked to play again with the same group. */
   rematch_id: string | null;
   game: GameView | null;
+  /** The last time someone flipped the table (features/table/melo); older servers don't send it. */
+  melo?: Melo | null;
   /** Bot moves made since the last change, as you saw them, ending at `game`: the app replays
    * them at a person's pace. Empty when no bot moved (and on a plain reload). */
   steps?: BotStep[];

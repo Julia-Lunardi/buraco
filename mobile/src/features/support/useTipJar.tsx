@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { createTipJar, type TipJarController, type TipJarState } from './controller';
 import { createNudge, type NudgeController, type NudgeView } from './nudge';
@@ -42,12 +42,24 @@ export function useTipJar(): TipJarState & Pick<TipJarController, 'buy' | 'dismi
   return { ...state, buy: tips.buy, dismiss: tips.dismiss, retryLoad: tips.retryLoad };
 }
 
+const offerable = (status: TipJarState['status']) => status !== 'unavailable' && status !== 'loading';
+
 /** The game-over nudge. `visible` is false while the store has no products to offer: a nudge
  * toward "contributions aren't available" would be worse than none. */
-export function useSupportNudge(): NudgeView & Pick<NudgeController, 'gameFinished' | 'dismiss'> {
+export function useSupportNudge(): NudgeView & Pick<NudgeController, 'gameFinished' | 'dismiss'> & {
+  /** Whether the store has something to offer right now, so a due sheet can really show. */
+  canOffer(): boolean;
+} {
   const { tips, nudge } = useSupport();
   const view = useSyncExternalStore(nudge.subscribe, nudge.getState);
   const { status } = useSyncExternalStore(tips.subscribe, tips.getState);
-  const offerable = status !== 'unavailable' && status !== 'loading';
-  return { ...view, visible: view.visible && offerable, gameFinished: nudge.gameFinished, dismiss: nudge.dismiss };
+  // The store didn't answer at launch: ask it again now that the nudge is due, once per game.
+  const retriedAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (!view.visible || status !== 'unavailable' || retriedAt.current === view.games) return;
+    retriedAt.current = view.games;
+    void tips.retryLoad();
+  }, [status, tips, view.games, view.visible]);
+  return { ...view, visible: view.visible && offerable(status), gameFinished: nudge.gameFinished, dismiss: nudge.dismiss,
+           canOffer: () => offerable(tips.getState().status) };
 }

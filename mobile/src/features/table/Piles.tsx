@@ -7,6 +7,7 @@ import { useTheme } from '../../theme';
 import Card from './Card';
 import { CardSlot } from './motion';
 import { useFlights } from './flights';
+import { Loose } from './MeloShout';
 import { useCardSizes } from './sizes';
 
 function Badge({ n }: { n: number }) {
@@ -57,7 +58,7 @@ export function Stock({ count, active, onPress }: { count: number; active: boole
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
                accessibilityLabel={`${t('table.stock', { n: count })}${active ? `. ${t('table.draw')}` : ''}`}>
-      <DeckStack w={pile.w} h={pile.h} r={r} active={active} />
+      <Loose seed={201}><DeckStack w={pile.w} h={pile.h} r={r} active={active} /></Loose>
       <Badge n={count} />
     </Pressable>
   );
@@ -191,7 +192,7 @@ export function MortoStacks({ teams, myTeam, label, vertical }: MortoProps) {
             <View collapsable={false} ref={(view) => flights?.register(`morto:${team}`, view)}
                   style={{ width: w, height: h }}>
               {waiting ? (
-                <DeckStack w={w} h={h} r={Math.max(3, Math.round(w * 0.1))} />
+                <Loose seed={202 + team}><DeckStack w={w} h={h} r={Math.max(3, Math.round(w * 0.1))} /></Loose>
               ) : (
                 <View style={{ width: w, height: h, borderRadius: 4, borderWidth: 1, borderStyle: 'dashed',
                                borderColor: took ? (mine ? c.accent : c.invalid) : c.tableLine,

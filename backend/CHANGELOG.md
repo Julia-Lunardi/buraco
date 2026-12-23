@@ -1,5 +1,9 @@
 # Backend Changelog
 
+## 23.12.2026
+
+- **"Melô": flipping the table (easter egg).** The socket takes `{"type": "melo"}` from anyone seated, once the cards are dealt. Views carry `melo: {n, seat}` (how many flips so far, and who did the last), or `null`, so each phone plays the last flip once, also when it opens the table later. The game doesn't change, no push is sent, and a second flip within 10 s is ignored. Stored on `game_tables` as `melo_count`, `melo_seat` and `melo_at` (migration `a3f6e1b8c5d2`).
+
 ## 14.12.2026
 
 - **The finished round stays in the view until the next deal.** Between rounds and after the game, `game` is the round that just ended (phase `over`: its melds, the piles and your hand) instead of `null`, so the app can show everyone how the round ended before the points. `Match.last_round` keeps it; `next_round` replaces it with the new deal. `round_points` stays `null` then, because the scores already count them.

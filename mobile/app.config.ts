@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'Buraco Lounge',
   slug: 'buraco',
   scheme: 'buraco',
-  version: '1.0.0',
+  version: '1.2.0', // above 1.1, the version live in the App Store
   // Both orientations; the player picks automatic, portrait or landscape in Settings
   // (expo-screen-orientation locks at runtime).
   orientation: 'default',
@@ -81,7 +81,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-secure-store',
     'expo-web-browser',
-    'expo-localization',
+    // The languages the App Store lists for the app: without this it said English only.
+    ['expo-localization', { supportedLocales: { ios: ['pt-BR', 'en', 'da'] } }],
     [
       'expo-font',
       {

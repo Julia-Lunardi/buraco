@@ -128,3 +128,18 @@ test('mock mode is on in Expo Go and with EXPO_PUBLIC_TIP_JAR_MOCK=1', () => {
     process.env.EXPO_PUBLIC_TIP_JAR_MOCK = previous;
   });
 });
+
+test('a store that did not answer at launch is connected on retry, once', async () => {
+  const store = createMockStore();
+  const connect = jest.spyOn(store, 'connect').mockRejectedValueOnce(new Error('offline'));
+  const jar = createTipJar(store);
+  await jar.start();
+  expect(jar.getState().status).toBe('unavailable');
+  await jar.retryLoad();
+  expect(jar.getState().status).toBe('ready');
+  await jar.retryLoad();
+  expect(connect).toHaveBeenCalledTimes(2);
+  await buy(jar); // the purchase listeners are there too, and only once
+  expect(jar.getState().status).toBe('thanks');
+  expect(store.finished).toHaveLength(1);
+});

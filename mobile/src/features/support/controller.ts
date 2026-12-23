@@ -39,6 +39,7 @@ export function createTipJar(store: TipStore): TipJarController {
   const listeners = new Set<() => void>();
   const unsubscribers: (() => void)[] = [];
   let started = false;
+  let connected = false;
 
   const current = (): TipJarState => state;
 
@@ -71,8 +72,39 @@ export function createTipJar(store: TipStore): TipJarController {
     }
   }
 
-  async function loadProducts(): Promise<void> {
+  /** Connect to the store, listen for purchases and finish what was left over. Once per start;
+   * after a failed connection, the next call tries again. */
+  async function open(): Promise<boolean> {
+    if (connected) return true;
+    try {
+      await store.connect();
+    } catch {
+      set({ status: 'unavailable' });
+      return false;
+    }
+    connected = true;
+    unsubscribers.push(store.onPurchase((p) => { void onPurchase(p); }));
+    unsubscribers.push(store.onError((kind) => {
+      if (state.status !== 'purchasing') return;
+      if (kind === 'cancelled') set({ status: 'ready', buying: null }); // silent
+      else set({ status: kind === 'pending' ? 'pending' : 'failed', buying: null });
+    }));
+    try {
+      for (const purchase of await store.unfinished()) {
+        if (isTip(purchase.productId) && purchase.state === 'purchased') await finish(purchase);
+      }
+    } catch {
+      // Recovery is retried at the next launch.
+    }
+    return true;
+  }
+
+  async function load(): Promise<void> {
     set({ status: 'loading' });
+    if (await open()) await loadProducts();
+  }
+
+  async function loadProducts(): Promise<void> {
     try {
       const products = await store.products(TIP_IDS);
       // Same order as the ids (small, medium, large), whatever order the store returns.
@@ -92,30 +124,12 @@ export function createTipJar(store: TipStore): TipJarController {
     async start() {
       if (started) return;
       started = true;
-      try {
-        await store.connect();
-      } catch {
-        set({ status: 'unavailable' });
-        return;
-      }
-      unsubscribers.push(store.onPurchase((p) => { void onPurchase(p); }));
-      unsubscribers.push(store.onError((kind) => {
-        if (state.status !== 'purchasing') return;
-        if (kind === 'cancelled') set({ status: 'ready', buying: null }); // silent
-        else set({ status: kind === 'pending' ? 'pending' : 'failed', buying: null });
-      }));
-      try {
-        for (const purchase of await store.unfinished()) {
-          if (isTip(purchase.productId) && purchase.state === 'purchased') await finish(purchase);
-        }
-      } catch {
-        // Recovery is retried at the next launch.
-      }
-      await loadProducts();
+      await load();
     },
     stop() {
       unsubscribers.splice(0).forEach((u) => u());
       started = false;
+      connected = false;
     },
     async buy(id) {
       if (state.status !== 'ready') return;
@@ -132,6 +146,6 @@ export function createTipJar(store: TipStore): TipJarController {
         set({ status: state.products.length ? 'ready' : 'unavailable' });
       }
     },
-    retryLoad: loadProducts,
+    retryLoad: load,
   };
 }

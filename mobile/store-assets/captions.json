@@ -5,7 +5,7 @@
     "02": "New table — Play mode: Live / At your pace, with 'At your pace' chosen and its hint",
     "03": "Home — Your tables (several games, whose turn it is) and the Practice row",
     "04": "New table — Rules: Aberto / Fechado / STBL with the lavadeiras switch",
-    "05": "Table with the chat panel open: messages, reactions and the quick phrases",
+    "05": "Table with the chat panel open: messages and reactions",
     "06": "Table mid-hand with cards chosen, melds and canastras on the felt"
   },
 
@@ -24,7 +24,7 @@
       "sub": "Lavadeiras on or off, and you choose the points to win." },
     { "slot": "05", "theme": "sand",
       "headline": "Room for\n*a little chat*",
-      "sub": "Short messages and quick phrases. The host can turn chat off." },
+      "sub": "Short messages and emoji reactions. The host can turn chat off." },
     { "slot": "06", "theme": "clay",
       "headline": "Melds, canastras,\n*the morto*",
       "sub": "The full game: lay down, take the morto, go out." }
@@ -45,7 +45,7 @@
       "sub": "Com ou sem lavadeiras, e você escolhe os pontos." },
     { "slot": "05", "theme": "sand",
       "headline": "Chat na\n*mesa*",
-      "sub": "Mensagens curtas e frases rápidas. Quem criou a mesa pode desligar." },
+      "sub": "Mensagens curtas e reações com emoji. Quem criou a mesa pode desligar." },
     { "slot": "06", "theme": "clay",
       "headline": "Jogos, canastras,\n*o morto*",
       "sub": "O jogo completo: baixe, pegue o morto e bata." }
@@ -66,7 +66,7 @@
       "sub": "Aberto, fechado eller STBL. Med eller uden lavadeiras." },
     { "slot": "05", "theme": "sand",
       "headline": "Et par ord,\n*mellem spillene*",
-      "sub": "Korte beskeder og hurtige fraser. Værten kan slå chatten fra." },
+      "sub": "Korte beskeder og reaktioner med emoji. Værten kan slå chatten fra." },
     { "slot": "06", "theme": "clay",
       "headline": "Store kort,\n*nemme at læse*",
       "sub": "Tydelige kort, en læsevenlig skrift og layout til tablets." }

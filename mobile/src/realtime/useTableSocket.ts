@@ -17,6 +17,7 @@ export function useTableSocket(tableId: string, initial?: TableView) {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<{ code: string; detail: string } | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [melo, setMelo] = useState<TableView['melo']>(initial?.melo);
   const socketRef = useRef<ReturnType<typeof openTableSocket> | null>(null);
   const frames = useRef<Frame[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,6 +55,7 @@ export function useTableSocket(tableId: string, initial?: TableView) {
         // The clock counts from arrival (no clock skew), and already includes the replay below.
         const left = next.turn_seconds_left;
         const timed = { ...next, turn_deadline: left == null ? null : Date.now() + left * 1000 };
+        setMelo(next.melo); // a yell doesn't wait for the bots' moves to be replayed
         frames.current.push(...framesFor(timed));
         play();
       },
@@ -89,8 +91,10 @@ export function useTableSocket(tableId: string, initial?: TableView) {
     connected,
     error,
     chat,
+    melo,
     act: (action: Action) => socketRef.current?.send({ type: 'action', action }),
     nextRound: (preset?: string) => socketRef.current?.send({ type: 'next_round', ...(preset ? { preset } : {}) }),
+    flip: () => socketRef.current?.send({ type: 'melo' }),
     say: (text: string) => socketRef.current?.send({ type: 'chat', text }),
   };
 }

@@ -7,7 +7,15 @@ python3 docs/store/check.py
 ```
 
 The artwork is generated separately — see [mobile/store-assets/README.md](../../mobile/store-assets/README.md).
-Danish is in the app but not in this round: the listings go up in English and Portuguese (Brazil) first.
+Four languages: English (U.S.), English (U.K.), Portuguese (Brazil) and Danish. English (U.K.) has the
+same visible texts as English (U.S.) but its own keywords: Apple lists it for Brazil, Portugal, Denmark,
+Italy and Argentina, so its keywords can count there too.
+
+These files are the source. To publish them, build the one file the publishing tool reads:
+
+```bash
+python3 docs/store/build_listing.py      # writes mobile/store-assets/LISTING-TEXTS.md
+```
 
 ## App Store Connect
 
@@ -43,7 +51,7 @@ Once, not per language:
 | Marketing URL | optional |
 | Copyright | `2026 Salvia Code Labs` |
 | Age rating | answer the questionnaire honestly: the app has **in-app chat between players**, with mute, report and block, and **no** gambling, violence or web access |
-| App Review notes | say that tapping "Play against bots without an account" needs no sign-in, that friend tables need Sign in with Apple, and that the three in-app purchases are optional contributions that unlock nothing |
+| App Review notes | say that tapping "Play against bots without an account" needs no sign-in, that friend tables need Sign in with Apple, that the three in-app purchases are optional contributions that unlock nothing, and (private, for the reviewers only; never in a listing or release note) that with the app in Portuguese a double tap on the top of the table plays a harmless animation: the table flips and goes back |
 
 **In-app purchases ship with the first version.** The three tip-jar consumables each need their own
 name, description and review screenshot in App Store Connect, submitted alongside the build. A
